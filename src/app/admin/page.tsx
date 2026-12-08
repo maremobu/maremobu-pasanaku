@@ -6,6 +6,7 @@ import { exchangeRate, getSetting } from "@/lib/settings";
 import { reviewSubscriptionPayment, adminVerifyCi } from "@/app/actions/billing";
 import { SettingsForm } from "./settings-form";
 import { ResetTool } from "./reset-tool";
+import { BackupButtonLazy } from "./backup-button-lazy";
 import { emailConfigured } from "@/lib/email";
 
 export const metadata = { title: "Administración" };
@@ -66,6 +67,13 @@ export default async function Admin() {
           ))}
           {cis.length === 0 && <li className="py-2 text-slate-400">Nada pendiente.</li>}
         </ul>
+      </section>
+
+      <section className="card space-y-3">
+        <h2 className="h2">Respaldo de la información</h2>
+        <p className="text-sm text-slate-600">Descarga todos los datos (usuarios, grupos, turnos, pagos y suscripciones) en un Excel y una copia exacta (.json).
+          Hazlo cada semana y guárdalos en tu disco. No incluye contraseñas ni las fotos.</p>
+        <BackupButtonLazy />
       </section>
 
       <section className="card space-y-3">
