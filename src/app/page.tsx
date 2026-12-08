@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { Logo } from "@/components/logo";
+import { HowItWorks } from "@/components/how-it-works";
 
 const FEATURES = [
   ["🎡", "Sorteo en vivo", "Ruleta transparente. El organizador reserva números (el 1 es suyo) y se sortea el resto frente a todos."],
@@ -27,6 +28,13 @@ export default async function Home() {
           </div>
           <p className="text-xs text-neutral-300">Primer mes gratis para organizadores. Luego USD 2 al mes (o su equivalente en Bs). Participar es gratis.</p>
         </div>
+      </section>
+      <section className="space-y-4">
+        <div className="text-center">
+          <h2 className="text-2xl font-extrabold">Así funciona</h2>
+          <p className="text-sm text-slate-600">De crear el grupo a cobrar el pozo, en 5 pasos.</p>
+        </div>
+        <HowItWorks />
       </section>
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {FEATURES.map(([icon, title, text]) => (
