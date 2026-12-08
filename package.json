@@ -10,9 +10,9 @@
     "admin": "tsx scripts/hacer-admin.ts",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
-    "cf:build": "opennextjs-cloudflare build",
-    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
+    "cf:build": "node scripts/prisma-cloudflare.mjs && opennextjs-cloudflare build",
+    "cf:preview": "node scripts/prisma-cloudflare.mjs && opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf:deploy": "node scripts/prisma-cloudflare.mjs && opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@fullcalendar/react": "^7.1.5",
