@@ -1,22 +1,20 @@
-# Estado de la publicación (pendiente)
+# Estado de la publicación
 
-Hecho:
-- Código completo en `main`. Compila, pasa lint y la prueba de punta a punta.
-- Worker de Cloudflare: ~2 MB comprimido (entra en el plan gratuito).
-- Copia local del dueño en `E:\DESCARGAS 2020\APLICACIONES MAREMOBU\MAREMOBU PASANAKU`.
-- Entorno de Claude Code en la nube "maremobu-pasanaku" con acceso a `api.cloudflare.com` y `console.neon.tech`.
+**En línea:** https://maremobu-pasanaku.mauromoreiraburgos.workers.dev
 
-Falta (en este orden):
-1. Llaves en el entorno "maremobu-pasanaku", sección *Network secrets*:
-   - `api.cloudflare.com`: token de Cloudflare con la plantilla "Edit Cloudflare Workers" (Authorization: Bearer).
-   - `console.neon.tech`: API key de Neon (Authorization: Bearer).
-2. Con la API de Neon, crear el proyecto `maremobu-pasanaku` (región aws-sa-east-1, São Paulo) y obtener la cadena de conexión.
-3. Aplicar las migraciones (`prisma migrate deploy`). Para eso hace falta permitir el host `ep-…neon.tech` de la base en el entorno.
-4. Con la API de Cloudflare, crear el bucket R2 `maremobu-pasanaku-archivos`.
-5. Cargar los secretos del Worker: `DATABASE_URL`, `AUTH_SECRET` (`openssl rand -base64 32`) y `APP_URL`.
-6. Ejecutar `npm run cf:deploy`.
-7. Conectar el dominio del dueño, que ya está en Cloudflare. Hay que preguntarle qué subdominio quiere (por ejemplo, pasanaku.sudominio.com).
-8. El dueño crea su cuenta en la app y se lo hace administrador con `npm run admin -- 7XXXXXXX`, apuntando a la base de Neon.
+## Cómo está armado
+- **App:** Cloudflare Worker `maremobu-pasanaku` (cuenta 2b3c423eea4f41377e9178ae033551b0), ~1,8 MB comprimido.
+- **Base de datos:** Neon, proyecto `maremobu-pasanaku` (royal-tooth-60894814), región aws-sa-east-1 (São Paulo).
+  El Worker usa el host con pooler (`…-pooler…`).
+- **Imágenes:** Cloudflare KV, binding `ARCHIVOS` (namespace f3186683bc664590bdcabbb9ad98d7bb). No usa R2.
+- **Secretos del Worker:** `DATABASE_URL` y `AUTH_SECRET`, cargados en Cloudflare (no están en el repositorio).
+- **Publicación:** GitHub Actions (`.github/workflows/publicar.yml`) publica en cada push a `main`.
+  Usa el secreto de GitHub `CLOUDFLARE_API_TOKEN`.
+- **Prisma en Cloudflare:** `scripts/prisma-cloudflare.mjs` genera el cliente con `runtime = "workerd"`
+  (Workers no compila WebAssembly en ejecución). En Node se usa el cliente normal (`prisma generate`).
+- **Migraciones nuevas:** aplicar en Neon antes de publicar código que las use.
 
-Decisiones ya tomadas por el dueño: paleta negro y rojo de su logo, tipo de cambio inicial 12,09, quien cobra no paga
-su propia cuota, y con la suscripción vencida el organizador no puede administrar pero los participantes siguen viendo el grupo.
+## Pendiente
+1. Que el dueño defina el subdominio en mauromoreira.com y conectarlo al Worker.
+2. El dueño se registra en la app; después se lo hace administrador (rol `ADMIN`).
+3. Configurar en `/admin` el QR de cobro de la suscripción y los datos de pago.
