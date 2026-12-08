@@ -3,6 +3,7 @@
   "name": "maremobu-pasanaku",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-01",
+  "minify": true,
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   // Fotos, CI, QR y comprobantes

@@ -15,7 +15,7 @@ export async function setSetting(key: string, value: string) {
 
 /** Tipo de cambio USD→Bs que fija el administrador. */
 export async function exchangeRate() {
-  return Number(await getSetting("tipo_cambio", "6.96"));
+  return Number(await getSetting("tipo_cambio", "12.09"));
 }
 
 export function subscriptionState(user: { trialEndsAt: Date | null; paidUntil: Date | null }) {

@@ -30,7 +30,7 @@ export default async function Page() {
           {events.map((e) => (
             <li key={e.id} className="flex justify-between gap-2 py-1.5">
               <span>{e.reason}<span className="block text-xs text-slate-400">{fecha(e.createdAt)}</span></span>
-              <span className={e.delta >= 0 ? "font-semibold text-brand-600" : "font-semibold text-alert-600"}>{e.delta > 0 ? "+" : ""}{e.delta}</span>
+              <span className={e.delta >= 0 ? "font-semibold text-emerald-700" : "font-semibold text-alert-600"}>{e.delta > 0 ? "+" : ""}{e.delta}</span>
             </li>
           ))}
           {events.length === 0 && <li className="py-2 text-slate-400">Aún sin movimientos.</li>}

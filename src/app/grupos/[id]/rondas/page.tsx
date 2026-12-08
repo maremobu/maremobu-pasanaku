@@ -5,7 +5,7 @@ import { bs, fecha } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
 import { Avatar } from "@/components/avatar";
 
-const ST = { PENDIENTE: ["Próxima", "bg-slate-100 text-slate-600"], EN_CURSO: ["En curso", "bg-yellow-100 text-yellow-800"], ENTREGADA: ["Entregada ✔", "bg-brand-100 text-brand-700"] } as const;
+const ST = { PENDIENTE: ["Próxima", "bg-slate-100 text-slate-600"], EN_CURSO: ["En curso", "bg-yellow-100 text-yellow-800"], ENTREGADA: ["Entregada ✔", "bg-emerald-100 text-emerald-800"] } as const;
 
 export default async function Rounds({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

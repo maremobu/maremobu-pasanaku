@@ -1,15 +1,15 @@
-/** Cambia LOGO_SRC por el logotipo oficial (por ejemplo /brand/logo.png). */
-export const LOGO_SRC = "/brand/logo.svg";
+/** Logotipo oficial MAREMOBU (public/brand/logo.png, 720×393). */
+export const LOGO_SRC = "/brand/logo.png";
 
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={LOGO_SRC} alt="MAREMOBU" className="h-9 w-9" />
+      <img src={LOGO_SRC} alt="MAREMOBU" width={72} height={39} className={compact ? "h-14 w-auto" : "h-10 w-auto"} />
       {!compact && (
-        <span className="leading-tight">
-          <span className="block text-sm font-extrabold tracking-wide text-brand-700">MAREMOBU</span>
-          <span className="block text-[11px] font-semibold tracking-[0.18em] text-slate-500">PASANAKU BOLIVIA</span>
+        <span className="hidden leading-tight sm:block">
+          <span className="block text-sm font-extrabold tracking-wide text-neutral-900">MAREMOBU</span>
+          <span className="block text-[11px] font-semibold tracking-[0.18em] text-brand-600">PASANAKU BOLIVIA</span>
         </span>
       )}
     </span>

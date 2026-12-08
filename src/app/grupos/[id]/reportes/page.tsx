@@ -1,5 +1,5 @@
 import { getGroupAccess } from "@/lib/groups";
-import { ReportButtons } from "./report-buttons";
+import { ReportButtons } from "./report-buttons-lazy";
 
 export const metadata = { title: "Reportes" };
 

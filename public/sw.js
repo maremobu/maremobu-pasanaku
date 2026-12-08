@@ -3,7 +3,7 @@ const CACHE = "pasanaku-v1";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/brand/logo.svg"])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/brand/logo.png"])));
   self.skipWaiting();
 });
 

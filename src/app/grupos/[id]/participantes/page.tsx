@@ -12,7 +12,7 @@ import { InvitationCreator } from "./invitation-creator";
 const CI_BADGE = {
   SIN_CI: ["Sin CI", "bg-slate-100 text-slate-600"],
   PENDIENTE: ["CI por verificar", "bg-yellow-100 text-yellow-800"],
-  VERIFICADO: ["CI verificado ✔", "bg-brand-100 text-brand-700"],
+  VERIFICADO: ["CI verificado ✔", "bg-emerald-100 text-emerald-800"],
   RECHAZADO: ["CI rechazado", "bg-red-100 text-red-700"],
 } as const;
 
@@ -34,7 +34,7 @@ export default async function Members({ params }: { params: Promise<{ id: string
               <div className="flex items-center gap-3">
                 <Avatar src={fileUrl(m.user.photoKey)} name={m.user.name} size={56} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{m.user.name} {m.isOrganizer && <span className="badge bg-gold-400 text-brand-900">Organizador</span>}</p>
+                  <p className="truncate font-semibold">{m.user.name} {m.isOrganizer && <span className="badge bg-gold-400 text-white">Organizador</span>}</p>
                   {m.turnNumber && <p className="text-sm text-slate-600">Turno #{m.turnNumber}{m.reserved ? " (reservado)" : ""}</p>}
                   {canManage && <p className="text-xs text-slate-500">{telefonoVisible(m.user.phone)}</p>}
                 </div>
@@ -83,7 +83,7 @@ export default async function Members({ params }: { params: Promise<{ id: string
               const link = `${url}/unirse/${inv.token}`;
               return (
                 <li key={inv.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <span>{inv.label ?? "Sin nombre"} {inv.usedAt ? <span className="badge bg-brand-100 text-brand-700">Usada</span> : <span className="badge bg-slate-100 text-slate-600">Disponible</span>}</span>
+                  <span>{inv.label ?? "Sin nombre"} {inv.usedAt ? <span className="badge bg-emerald-100 text-emerald-800">Usada</span> : <span className="badge bg-slate-100 text-slate-600">Disponible</span>}</span>
                   {!inv.usedAt && (
                     <span className="flex items-center gap-2">
                       <a className="btn-whatsapp px-3 py-1.5 text-xs" target="_blank" href={waLink(`Hola${inv.label ? ` ${inv.label}` : ""}, te invito a mi pasanaku "${group.name}". Regístrate con tu foto aquí: ${link}`)}>Enviar</a>

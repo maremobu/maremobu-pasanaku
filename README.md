@@ -53,9 +53,12 @@ región São Paulo o Virginia). Las imágenes van a **Cloudflare R2**.
 6. `npm run cf:deploy`
 7. En el panel de Cloudflare: Workers → maremobu-pasanaku → Settings → Domains & Routes → agrega tu dominio o subdominio.
 
-> El Worker pesa ~3,5 MB comprimido: requiere el plan **Workers Paid** (USD 5/mes; el gratuito admite 3 MB).
+> El Worker pesa ~2 MB comprimido: entra en el plan **gratuito** de Workers (límite 3 MB).
+> Para no pasarse: Prisma usa `compilerBuild = "small"`, wrangler minifica, y los reportes y el calendario
+> se cargan solo en el navegador.
 
-## Logo
+## Marca
 
-Reemplaza `public/brand/logo.svg` (y `src/app/icon.svg`) por el logotipo oficial, o cambia `LOGO_SRC`
-en `src/components/logo.tsx`. Luego regenera `public/icons/icon-192.png` y `icon-512.png`.
+Logotipo oficial en `public/brand/logo.png` (original en `logo-original.png`); íconos de la app en `public/icons/`
+y `src/app/icon.png` / `apple-icon.png`. Paleta negro y rojo del logo en `src/app/globals.css`.
+Tipo de cambio inicial: 12,09 Bs por USD (editable en `/admin`).

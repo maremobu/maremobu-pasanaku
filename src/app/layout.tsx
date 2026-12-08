@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Pasanaku", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#0b6e3f" };
+export const viewport: Viewport = { themeColor: "#d93636" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

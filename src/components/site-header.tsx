@@ -15,7 +15,7 @@ export async function SiteHeader() {
         </Link>
         {user ? (
           <nav className="flex items-center gap-1 text-sm">
-            <Link href="/panel" className="rounded-lg px-3 py-2 font-medium hover:bg-slate-100">Mis grupos</Link>
+            <Link href="/panel" className="whitespace-nowrap rounded-lg px-3 py-2 font-medium hover:bg-slate-100">Mis grupos</Link>
             {user.role === "ADMIN" && (
               <Link href="/admin" className="rounded-lg px-3 py-2 font-medium hover:bg-slate-100">Admin</Link>
             )}
@@ -29,7 +29,7 @@ export async function SiteHeader() {
         ) : (
           <nav className="flex items-center gap-2 text-sm">
             <Link href="/ingresar" className="btn-secondary">Ingresar</Link>
-            <Link href="/registro" className="btn-primary">Crear cuenta</Link>
+            <Link href="/registro" className="btn-primary whitespace-nowrap">Crear cuenta</Link>
           </nav>
         )}
       </div>

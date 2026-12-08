@@ -10,7 +10,7 @@ type DrawState = {
   lastEvent: { id: string; turnNumber: number; membershipId: string; candidates: string[]; randomValue: string } | null;
 };
 
-const COLORS = ["#0b6e3f", "#f6cf2b", "#138a4f", "#c8102e", "#075632", "#e8b900"];
+const COLORS = ["#d93636", "#111111", "#e8403f", "#3a3a3a", "#b42727", "#5a5a5a"];
 const SPIN_MS = 5200;
 
 export function Roulette({ groupId, canSpin }: { groupId: string; canSpin: boolean }) {
@@ -102,7 +102,7 @@ export function Roulette({ groupId, canSpin }: { groupId: string; canSpin: boole
           <div className="absolute left-1/2 top-[-6px] z-10 -translate-x-1/2 border-x-[14px] border-t-[26px] border-x-transparent border-t-alert-600 drop-shadow" />
           <svg viewBox="-110 -110 220 220" className="w-full drop-shadow-lg"
             style={{ transform: `rotate(${rotation}deg)`, transition: spinning ? `transform ${SPIN_MS}ms cubic-bezier(0.17, 0.67, 0.12, 0.99)` : "none" }}>
-            <circle r="106" fill="#042d1b" />
+            <circle r="106" fill="#111111" />
             {segs.length === 1 ? (
               <g><circle r="100" fill={COLORS[0]} /><text y="5" textAnchor="middle" fill="#fff" fontSize="12" fontWeight="700">{segs[0]!.name.split(" ")[0]}</text></g>
             ) : segs.map((m, i) => {
@@ -111,7 +111,7 @@ export function Roulette({ groupId, canSpin }: { groupId: string; canSpin: boole
               const large = seg > 180 ? 1 : 0;
               const mid = ((i + 0.5) * seg - 90);
               const color = COLORS[i % COLORS.length]!;
-              const light = color === "#f6cf2b" || color === "#e8b900";
+              const light = false;
               return (
                 <g key={m.id}>
                   <path d={`M0 0 L${100 * Math.cos(a0)} ${100 * Math.sin(a0)} A100 100 0 ${large} 1 ${100 * Math.cos(a1)} ${100 * Math.sin(a1)} Z`} fill={color} stroke="#fff" strokeWidth="0.8" />
@@ -122,12 +122,12 @@ export function Roulette({ groupId, canSpin }: { groupId: string; canSpin: boole
                 </g>
               );
             })}
-            <circle r="14" fill="#fff" stroke="#0b6e3f" strokeWidth="3" />
+            <circle r="14" fill="#fff" stroke="#d93636" strokeWidth="3" />
           </svg>
         </div>
 
         {winner && !spinning && (
-          <div className="flex items-center gap-3 rounded-2xl bg-gold-400 px-5 py-3 text-brand-900 shadow">
+          <div className="flex items-center gap-3 rounded-2xl bg-gold-400 px-5 py-3 text-white shadow">
             {winner.photo ? <img src={winner.photo} alt="" className="h-12 w-12 rounded-full object-cover" /> : null}
             <div><p className="text-xs font-semibold uppercase">Turno #{winner.turn}</p><p className="text-lg font-extrabold">{winner.name}</p></div>
           </div>

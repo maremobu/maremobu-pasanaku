@@ -2,7 +2,8 @@
 
 generator client {
   provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  output        = "../src/generated/prisma"
+  compilerBuild = "small" // compilador más liviano: el Worker debe pesar menos de 3 MB
 }
 
 datasource db {

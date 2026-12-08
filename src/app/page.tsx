@@ -16,16 +16,16 @@ export default async function Home() {
   if (await getCurrentUser()) redirect("/panel");
   return (
     <div className="space-y-10">
-      <section className="rounded-3xl bg-gradient-to-br from-brand-700 to-brand-900 px-6 py-12 text-white">
+      <section className="rounded-3xl bg-gradient-to-br from-neutral-900 via-neutral-900 to-brand-700 px-6 py-12 text-white">
         <div className="mx-auto max-w-2xl space-y-5 text-center">
-          <div className="inline-block rounded-full bg-white/95 p-2"><Logo compact /></div>
+          <div className="inline-block rounded-2xl bg-white px-4 py-2"><Logo compact /></div>
           <h1 className="text-3xl font-extrabold sm:text-4xl">Tu pasanaku, en orden y sin peleas</h1>
-          <p className="text-brand-100">Organiza grupos, sortea los turnos en vivo, controla cuotas y moras, y recuerda a todos por WhatsApp. Hecho para Bolivia.</p>
+          <p className="text-neutral-300">Organiza grupos, sortea los turnos en vivo, controla cuotas y moras, y recuerda a todos por WhatsApp. Hecho para Bolivia.</p>
           <div className="flex flex-wrap justify-center gap-3">
-            <Link href="/registro" className="btn-gold">Crear cuenta gratis</Link>
+            <Link href="/registro" className="btn-primary">Crear cuenta gratis</Link>
             <Link href="/unirse" className="btn border border-white/40 text-white hover:bg-white/10">Tengo un código</Link>
           </div>
-          <p className="text-xs text-brand-100">Primer mes gratis para organizadores. Luego USD 2 al mes (o su equivalente en Bs). Participar es gratis.</p>
+          <p className="text-xs text-neutral-300">Primer mes gratis para organizadores. Luego USD 2 al mes (o su equivalente en Bs). Participar es gratis.</p>
         </div>
       </section>
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -1,7 +1,7 @@
 import { getGroupAccess, potAmount } from "@/lib/groups";
 import { db } from "@/lib/db";
 import { bs } from "@/lib/format";
-import { CalendarView } from "./calendar-view";
+import { CalendarView } from "./calendar-lazy";
 
 export const metadata = { title: "Calendario" };
 
@@ -15,7 +15,7 @@ export default async function CalendarPage({ params }: { params: Promise<{ id: s
     title: `#${r.number} ${r.recipient.user.name.split(" ")[0]}${r.recipientId === me?.id ? " (tú)" : ""}`,
     start: r.dueAt.toISOString(),
     url: `/grupos/${id}/rondas/${r.number}`,
-    color: r.status === "ENTREGADA" ? "#94a3b8" : r.recipientId === me?.id ? "#e8b900" : r.status === "EN_CURSO" ? "#c8102e" : "#0b6e3f",
+    color: r.status === "ENTREGADA" ? "#94a3b8" : r.recipientId === me?.id ? "#059669" : r.status === "EN_CURSO" ? "#d93636" : "#111111",
   }));
   return (
     <div className="space-y-4">
@@ -27,9 +27,9 @@ export default async function CalendarPage({ params }: { params: Promise<{ id: s
         <a href={`/api/grupos/${id}/calendario`} className="btn-primary">📅 Agregar a mi calendario</a>
       </div>
       <div className="flex flex-wrap gap-3 text-xs">
-        <span className="flex items-center gap-1"><i className="h-3 w-3 rounded-full bg-alert-600" /> En curso</span>
-        <span className="flex items-center gap-1"><i className="h-3 w-3 rounded-full bg-brand-600" /> Próxima</span>
-        <span className="flex items-center gap-1"><i className="h-3 w-3 rounded-full bg-gold-500" /> Tu cobro</span>
+        <span className="flex items-center gap-1"><i className="h-3 w-3 rounded-full bg-brand-600" /> En curso</span>
+        <span className="flex items-center gap-1"><i className="h-3 w-3 rounded-full bg-neutral-900" /> Próxima</span>
+        <span className="flex items-center gap-1"><i className="h-3 w-3 rounded-full bg-emerald-600" /> Tu cobro</span>
         <span className="flex items-center gap-1"><i className="h-3 w-3 rounded-full bg-slate-400" /> Entregada</span>
         <span className="text-slate-500">Cada fecha es el límite de pago · pozo {bs(potAmount(group))}</span>
       </div>

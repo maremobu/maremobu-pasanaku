@@ -69,14 +69,14 @@ async function toExcel(r: Report, kind: "grupo" | "personal") {
   wb.creator = "MAREMOBU PASANAKU BOLIVIA";
   for (const t of tables(r, kind)) {
     const ws = wb.addWorksheet(t.title.slice(0, 30).replace(/[\\/?*[\]:]/g, ""));
-    ws.addRow([`${r.group.name} — ${t.title}`]).font = { bold: true, size: 14, color: { argb: "FF0B6E3F" } };
+    ws.addRow([`${r.group.name} — ${t.title}`]).font = { bold: true, size: 14, color: { argb: "FFD93636" } };
     ws.addRow([`Generado: ${f(r.generatedAt)} · Organiza: ${r.group.organizer}`]).font = { italic: true, color: { argb: "FF64748B" } };
     ws.addRow([]);
     const head = ws.addRow(t.head);
-    head.eachCell((c) => { c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0B6E3F" } }; });
+    head.eachCell((c) => { c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD93636" } }; });
     t.rows.forEach((row, i) => {
       const xr = ws.addRow(row);
-      if (i % 2) xr.eachCell((c) => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFECF8F1" } }; });
+      if (i % 2) xr.eachCell((c) => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFDEEEE" } }; });
     });
     ws.columns.forEach((col, i) => { col.width = Math.max(10, ...[t.head[i] ?? "", ...t.rows.map((x) => String(x[i] ?? ""))].map((s) => String(s).length + 2)); });
   }
@@ -92,7 +92,7 @@ async function toPdf(r: Report, kind: "grupo" | "personal") {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const green = rgb(0.043, 0.431, 0.247);
+  const green = rgb(0.851, 0.212, 0.212); // rojo MAREMOBU
   const W = 842, H = 595, M = 36; // A4 horizontal
   let page = doc.addPage([W, H]);
   let y = H - M;
@@ -114,7 +114,7 @@ async function toPdf(r: Report, kind: "grupo" | "personal") {
     const row = (cells: (string | number)[], isHead: boolean, shade: boolean) => {
       need();
       if (isHead) page.drawRectangle({ x: M, y: y - 4, width: W - 2 * M, height: 16, color: green });
-      else if (shade) page.drawRectangle({ x: M, y: y - 4, width: W - 2 * M, height: 16, color: rgb(0.925, 0.973, 0.945) });
+      else if (shade) page.drawRectangle({ x: M, y: y - 4, width: W - 2 * M, height: 16, color: rgb(0.992, 0.933, 0.933) });
       cells.forEach((c, i) => {
         let text = pdfSafe(String(c));
         const f2 = isHead ? bold : font;
