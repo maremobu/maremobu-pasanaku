@@ -6,8 +6,9 @@
   "minify": true,
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
-  // Fotos, CI, QR y comprobantes
-  "r2_buckets": [{ "binding": "UPLOADS", "bucket_name": "maremobu-pasanaku-archivos" }],
-  "vars": { "STORAGE_DRIVER": "r2" }
-  // Secretos (no van aquí): npx wrangler secret put DATABASE_URL / AUTH_SECRET / APP_URL
+  // Fotos, CI, QR y comprobantes en Cloudflare KV (gratis, sin tarjeta).
+  // Para pasar a R2: agregar r2_buckets con binding UPLOADS y STORAGE_DRIVER "r2".
+  "kv_namespaces": [{ "binding": "ARCHIVOS", "id": "f3186683bc664590bdcabbb9ad98d7bb" }],
+  "vars": { "STORAGE_DRIVER": "kv", "APP_URL": "https://maremobu-pasanaku.mauromoreiraburgos.workers.dev" }
+  // Secretos (no van aquí): npx wrangler secret put DATABASE_URL / AUTH_SECRET
 }
