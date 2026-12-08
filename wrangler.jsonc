@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "maremobu-pasanaku",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // Fotos, CI, QR y comprobantes
+  "r2_buckets": [{ "binding": "UPLOADS", "bucket_name": "maremobu-pasanaku-archivos" }],
+  "vars": { "STORAGE_DRIVER": "r2" }
+  // Secretos (no van aquí): npx wrangler secret put DATABASE_URL / AUTH_SECRET / APP_URL
+}

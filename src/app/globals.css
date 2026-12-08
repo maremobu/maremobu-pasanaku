@@ -1,26 +1,71 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Paleta MAREMOBU PASANAKU BOLIVIA — reemplazable cuando llegue el logo oficial */
+@theme {
+  --color-brand-50: #ecf8f1;
+  --color-brand-100: #d1efdd;
+  --color-brand-500: #138a4f;
+  --color-brand-600: #0b6e3f;
+  --color-brand-700: #075632;
+  --color-brand-900: #042d1b;
+  --color-gold-400: #f6cf2b;
+  --color-gold-500: #e8b900;
+  --color-alert-600: #c8102e;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  @apply bg-slate-50 text-slate-900 antialiased;
 }
+
+@utility card {
+    @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-sm;
+  }
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+@utility btn-primary {
+    @apply btn bg-brand-600 text-white hover:bg-brand-700;
+  }
+
+@utility btn-secondary {
+    @apply btn border border-slate-300 bg-white text-slate-800 hover:bg-slate-100;
+  }
+
+@utility btn-gold {
+    @apply btn bg-gold-400 text-brand-900 hover:bg-gold-500;
+  }
+
+@utility btn-danger {
+    @apply btn bg-alert-600 text-white hover:opacity-90;
+  }
+
+@utility btn-whatsapp {
+    @apply btn bg-[#25D366] text-white hover:bg-[#1ebe5a];
+  }
+
+@utility input {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100;
+  }
+
+@utility label {
+    @apply mb-1 block text-sm font-medium text-slate-700;
+  }
+
+@utility hint {
+    @apply mt-1 text-xs text-slate-500;
+  }
+
+@utility badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+
+@utility h1 {
+    @apply text-2xl font-bold tracking-tight text-slate-900;
+  }
+
+@utility h2 {
+    @apply text-lg font-semibold text-slate-900;
+  }

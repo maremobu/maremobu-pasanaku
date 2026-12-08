@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MAREMOBU PASANAKU BOLIVIA
 
-## Getting Started
+App web instalable (PWA) para organizar pasanakus: varios organizadores, sorteo en vivo con ruleta,
+control de cuotas y moras, calendario con recordatorios, QR de cobro, WhatsApp de un toque,
+calificación de confianza y reportes PDF/Excel.
 
-First, run the development server:
+## Cómo funciona
+
+1. **Organizador** crea el grupo: cuota en Bs, número de turnos, frecuencia (minutos a meses),
+   multa por mora y tolerancia, forma de ingreso (código, invitación o ambos), CI obligatorio y confianza mínima.
+2. **Participantes** se registran con nombre, celular, contraseña, **foto** y opcionalmente **CI** (anverso y reverso).
+   Entran con el código del grupo o con un enlace de invitación de un solo uso.
+3. **Sorteo**: el número 1 queda reservado al organizador; puede reservar otros números acordados.
+   La ruleta sortea los números libres entre quienes no tienen turno. Todos la ven girar en vivo
+   y cada resultado queda registrado (`DrawEvent`).
+4. **Rondas**: se generan al iniciar. Quien cobra sube su **QR**; los demás pagan por QR (con comprobante)
+   o en efectivo y lo reportan; el organizador confirma. La multa se aplica sola si el pago llega después
+   de la fecha límite más la tolerancia. Quien cobra no paga su propia cuota.
+5. **Confianza** (0–100, inicia en 70): +2 pago puntual, −5 con mora, −15 impago, +10 al completar un pasanaku.
+6. **Suscripción**: participar es gratis. Organizar: primer mes gratis (desde el primer grupo), luego USD 2/mes.
+   El pago se reporta con comprobante y el administrador lo aprueba en `/admin`.
+
+## Tecnología
+
+Next.js 16 · React 19 · TypeScript · Tailwind 4 · PostgreSQL + Prisma 7 · sesión con JWT (`jose`) ·
+FullCalendar 7 · `pdf-lib` y `exceljs` (reportes generados en el navegador) · OpenNext para Cloudflare Workers.
+
+## Desarrollo local
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env          # y completa DATABASE_URL y AUTH_SECRET
+npm install
+npx prisma migrate dev
+npm run dev                   # http://localhost:3000
+npm run admin -- 7XXXXXXX     # convierte tu cuenta en administradora
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Publicar en Cloudflare (tu dominio)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Cloudflare no aloja PostgreSQL, así que la base va en un servicio externo (recomendado: **Neon**, plan gratuito,
+región São Paulo o Virginia). Las imágenes van a **Cloudflare R2**.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Crea la base en Neon y copia su cadena de conexión.
+2. Aplica las tablas: `DATABASE_URL="<cadena de Neon>" npx prisma migrate deploy`
+3. `npx wrangler login`
+4. `npx wrangler r2 bucket create maremobu-pasanaku-archivos`
+5. Secretos:
+   ```bash
+   npx wrangler secret put DATABASE_URL
+   npx wrangler secret put AUTH_SECRET
+   npx wrangler secret put APP_URL      # p. ej. https://pasanaku.tudominio.com
+   ```
+6. `npm run cf:deploy`
+7. En el panel de Cloudflare: Workers → maremobu-pasanaku → Settings → Domains & Routes → agrega tu dominio o subdominio.
 
-## Learn More
+> El Worker pesa ~3,5 MB comprimido: requiere el plan **Workers Paid** (USD 5/mes; el gratuito admite 3 MB).
 
-To learn more about Next.js, take a look at the following resources:
+## Logo
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Reemplaza `public/brand/logo.svg` (y `src/app/icon.svg`) por el logotipo oficial, o cambia `LOGO_SRC`
+en `src/components/logo.tsx`. Luego regenera `public/icons/icon-192.png` y `icon-512.png`.

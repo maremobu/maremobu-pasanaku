@@ -1,7 +1,4 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// MAREMOBU PASANAKU BOLIVIA — modelo de datos
 
 generator client {
   provider = "prisma-client"
@@ -10,4 +7,224 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum CiStatus {
+  SIN_CI
+  PENDIENTE
+  VERIFICADO
+  RECHAZADO
+}
+
+enum FrequencyUnit {
+  MINUTOS
+  HORAS
+  DIAS
+  SEMANAS
+  MESES
+}
+
+enum JoinMode {
+  CODIGO
+  INVITACION
+  AMBOS
+}
+
+enum GroupStatus {
+  INSCRIPCION // los participantes se registran
+  SORTEO // el organizador reserva números y gira la ruleta
+  ACTIVO // rondas en curso
+  FINALIZADO
+  CANCELADO
+}
+
+enum RoundStatus {
+  PENDIENTE
+  EN_CURSO
+  ENTREGADA // el pozo se entregó al que le tocaba
+}
+
+enum PaymentMethod {
+  EFECTIVO
+  QR
+}
+
+enum ContributionStatus {
+  PENDIENTE // aún no paga
+  REPORTADO // el participante reportó su pago (con comprobante si fue QR)
+  CONFIRMADO // el organizador lo confirmó
+  RECHAZADO
+}
+
+enum SubscriptionPaymentStatus {
+  REPORTADO
+  CONFIRMADO
+  RECHAZADO
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  phone        String   @unique // celular boliviano, solo dígitos con código 591
+  email        String?
+  passwordHash String
+  role         Role     @default(USER)
+  photoKey     String? // foto de perfil (obligatoria para participar)
+  ciNumber     String?
+  ciExtension  String? // LP, SC, CB, OR, PT, CH, TJ, BE, PD
+  ciFrontKey   String?
+  ciBackKey    String?
+  ciStatus     CiStatus @default(SIN_CI)
+  ciReviewedAt DateTime?
+  ciReviewedBy String?
+  trustScore   Int      @default(70) // 0–100
+  trialEndsAt  DateTime? // se fija al crear su primer grupo como organizador
+  paidUntil    DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  organizedGroups      Group[]               @relation("Organizer")
+  memberships          Membership[]
+  trustEvents          TrustEvent[]
+  subscriptionPayments SubscriptionPayment[]
+}
+
+model Group {
+  id                 String        @id @default(cuid())
+  name               String
+  description        String?
+  organizerId        String
+  organizer          User          @relation("Organizer", fields: [organizerId], references: [id])
+  contributionAmount Decimal       @db.Decimal(12, 2) // cuota por ronda en Bs
+  frequencyValue     Int // cada cuánto hay ronda
+  frequencyUnit      FrequencyUnit
+  slots              Int // número de turnos = número de participantes
+  startAt            DateTime? // fecha y hora de la primera ronda
+  lateFeeAmount      Decimal       @default(0) @db.Decimal(12, 2) // multa por mora en Bs
+  graceValue         Int           @default(0) // tolerancia antes de la multa
+  graceUnit          FrequencyUnit @default(HORAS)
+  joinMode           JoinMode      @default(AMBOS)
+  joinCode           String        @unique
+  requireCi          Boolean       @default(false)
+  minTrustScore      Int           @default(0)
+  status             GroupStatus   @default(INSCRIPCION)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  memberships Membership[]
+  invitations Invitation[]
+  rounds      Round[]
+  drawEvents  DrawEvent[]
+}
+
+model Invitation {
+  id        String    @id @default(cuid())
+  groupId   String
+  group     Group     @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  token     String    @unique
+  label     String? // nombre o celular de a quién se invitó
+  usedAt    DateTime?
+  usedById  String?
+  createdAt DateTime  @default(now())
+}
+
+model Membership {
+  id         String   @id @default(cuid())
+  groupId    String
+  group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  turnNumber Int? // número de turno (1 = organizador por defecto)
+  reserved   Boolean  @default(false) // turno asignado por el organizador antes del sorteo
+  isOrganizer Boolean @default(false)
+  joinedAt   DateTime @default(now())
+
+  contributions  Contribution[]
+  roundsReceived Round[]
+
+  @@unique([groupId, userId])
+  @@unique([groupId, turnNumber])
+}
+
+model Round {
+  id            String      @id @default(cuid())
+  groupId       String
+  group         Group       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  number        Int
+  dueAt         DateTime // fecha límite de pago
+  recipientId   String // membresía que cobra en esta ronda
+  recipient     Membership  @relation(fields: [recipientId], references: [id])
+  recipientQrKey String? // QR que adjunta quien cobra
+  status        RoundStatus @default(PENDIENTE)
+  deliveredAt   DateTime?
+  deliveryMethod PaymentMethod?
+  createdAt     DateTime    @default(now())
+
+  contributions Contribution[]
+
+  @@unique([groupId, number])
+}
+
+model Contribution {
+  id           String             @id @default(cuid())
+  roundId      String
+  round        Round              @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  membershipId String
+  membership   Membership         @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  amount       Decimal            @db.Decimal(12, 2)
+  lateFee      Decimal            @default(0) @db.Decimal(12, 2)
+  method       PaymentMethod?
+  receiptKey   String?
+  status       ContributionStatus @default(PENDIENTE)
+  reportedAt   DateTime?
+  confirmedAt  DateTime?
+  note         String?
+
+  @@unique([roundId, membershipId])
+}
+
+// Registro auditable del sorteo en vivo
+model DrawEvent {
+  id           String   @id @default(cuid())
+  groupId      String
+  group        Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  turnNumber   Int
+  membershipId String
+  candidates   Json // ids de membresías que estaban en la ruleta
+  randomValue  String // valor aleatorio usado (hex) para auditoría
+  createdAt    DateTime @default(now())
+}
+
+model TrustEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  delta     Int
+  reason    String
+  groupId   String?
+  createdAt DateTime @default(now())
+}
+
+model SubscriptionPayment {
+  id          String                    @id @default(cuid())
+  userId      String
+  user        User                      @relation(fields: [userId], references: [id])
+  months      Int                       @default(1)
+  amountUsd   Decimal                   @db.Decimal(8, 2)
+  amountBs    Decimal                   @db.Decimal(10, 2)
+  method      PaymentMethod
+  receiptKey  String?
+  status      SubscriptionPaymentStatus @default(REPORTADO)
+  reviewedAt  DateTime?
+  createdAt   DateTime                  @default(now())
+}
+
+model AppSetting {
+  key   String @id
+  value String
 }

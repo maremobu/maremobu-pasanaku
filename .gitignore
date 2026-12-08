@@ -44,3 +44,8 @@ next-env.d.ts
 .env
 /src/generated/prisma
 /uploads
+
+# Cloudflare
+.open-next
+.wrangler
+.dev.vars
