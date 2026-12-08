@@ -5,6 +5,8 @@ import { fileUrl } from "@/lib/storage";
 import { exchangeRate, getSetting } from "@/lib/settings";
 import { reviewSubscriptionPayment, adminVerifyCi } from "@/app/actions/billing";
 import { SettingsForm } from "./settings-form";
+import { ResetTool } from "./reset-tool";
+import { emailConfigured } from "@/lib/email";
 
 export const metadata = { title: "Administración" };
 
@@ -64,6 +66,13 @@ export default async function Admin() {
           ))}
           {cis.length === 0 && <li className="py-2 text-slate-400">Nada pendiente.</li>}
         </ul>
+      </section>
+
+      <section className="card space-y-3">
+        <h2 className="h2">Recuperar cuenta de un usuario</h2>
+        <p className="text-sm text-slate-600">Genera un enlace de un solo uso para que la persona cree una contraseña nueva, y envíaselo por WhatsApp.
+          Recuperación por correo: <strong>{emailConfigured() ? "activa" : "pendiente de configurar (RESEND_API_KEY)"}</strong>.</p>
+        <ResetTool />
       </section>
 
       <section className="card space-y-3">

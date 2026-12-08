@@ -3,6 +3,7 @@ import { fileUrl } from "@/lib/storage";
 import { db } from "@/lib/db";
 import { TrustBadge } from "@/components/trust-badge";
 import { ProfileForm } from "./profile-form";
+import { PasswordForm } from "./password-form";
 import { fecha, telefonoVisible } from "@/lib/format";
 
 export const metadata = { title: "Mi perfil" };
@@ -21,6 +22,8 @@ export default async function Page() {
           name={user.name} email={user.email} photoUrl={fileUrl(user.photoKey)}
           ciLocked={user.ciStatus === "VERIFICADO"} ciNumber={user.ciNumber} ciExtension={user.ciExtension}
         />
+        {!user.email && <p className="rounded-xl bg-yellow-50 px-3 py-2 text-sm text-yellow-800">Agrega tu correo para poder recuperar tu cuenta si olvidas la contraseña.</p>}
+        <PasswordForm />
       </section>
       <aside className="card h-fit space-y-3">
         <h2 className="h2">Calificación de confianza</h2>
