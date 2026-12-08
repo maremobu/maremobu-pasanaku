@@ -9,6 +9,6 @@
   // Fotos, CI, QR y comprobantes en Cloudflare KV (gratis, sin tarjeta).
   // Para pasar a R2: agregar r2_buckets con binding UPLOADS y STORAGE_DRIVER "r2".
   "kv_namespaces": [{ "binding": "ARCHIVOS", "id": "f3186683bc664590bdcabbb9ad98d7bb" }],
-  "vars": { "STORAGE_DRIVER": "kv", "APP_URL": "https://maremobu-pasanaku.mauromoreiraburgos.workers.dev" }
+  "vars": { "STORAGE_DRIVER": "kv", "APP_URL": "https://pasanaku.mauromoreira.com" }
   // Secretos (no van aquí): npx wrangler secret put DATABASE_URL / AUTH_SECRET
 }

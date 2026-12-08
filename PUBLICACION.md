@@ -1,6 +1,6 @@
 # Estado de la publicación
 
-**En línea:** https://maremobu-pasanaku.mauromoreiraburgos.workers.dev
+**En línea:** https://pasanaku.mauromoreira.com (también responde en https://maremobu-pasanaku.mauromoreiraburgos.workers.dev)
 
 ## Cómo está armado
 - **App:** Cloudflare Worker `maremobu-pasanaku` (cuenta 2b3c423eea4f41377e9178ae033551b0), ~1,8 MB comprimido.
