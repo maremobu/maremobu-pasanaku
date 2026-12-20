@@ -14,7 +14,7 @@ export async function reportSubscriptionPayment(_: ActionState, form: FormData):
   if (![1, 3, 6, 12].includes(months)) return { error: "Elige 1, 3, 6 o 12 meses." };
   if (!["QR", "EFECTIVO"].includes(method)) return { error: "Elige el medio de pago." };
   const file = form.get("receipt") as File | null;
-  const e = validateImage(file, method === "QR");
+  const e = await validateImage(file, method === "QR");
   if (e) return { error: `Comprobante: ${e}` };
   if (await db.subscriptionPayment.count({ where: { userId: user.id, status: "REPORTADO" } })) {
     return { error: "Ya tienes un pago en revisión." };
@@ -57,7 +57,7 @@ export async function saveSettings(_: ActionState, form: FormData): Promise<Acti
   await setSetting("datos_pago", payTo);
   const qr = form.get("qr") as File | null;
   if (qr && qr.size > 0) {
-    const e = validateImage(qr, true);
+    const e = await validateImage(qr, true);
     if (e) return { error: e };
     await setSetting("qr_plataforma", await saveImage("plataforma", qr));
   }

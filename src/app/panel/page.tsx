@@ -5,10 +5,12 @@ import { bs, fecha, periodo } from "@/lib/format";
 import { subscriptionState } from "@/lib/settings";
 import { GroupStatusBadge } from "@/components/status-badge";
 import { TrustBadge } from "@/components/trust-badge";
+import { memberName } from "@/lib/members";
 
 export const metadata = { title: "Mis grupos" };
 
-export default async function Panel() {
+export default async function Panel({ searchParams }: { searchParams: Promise<{ eliminado?: string }> }) {
+  const { eliminado } = await searchParams;
   const user = await requireUser();
   const memberships = await db.membership.findMany({
     where: { userId: user.id, group: { status: { not: "CANCELADO" } } },
@@ -23,6 +25,7 @@ export default async function Panel() {
 
   return (
     <div className="space-y-6">
+      {eliminado && <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">El grupo fue eliminado.</p>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="h1">Hola, {user.name.split(" ")[0]}</h1>
@@ -58,7 +61,7 @@ export default async function Panel() {
               </div>
               <p className="text-sm text-slate-600">{bs(g.contributionAmount)} {periodo(g.frequencyValue, g.frequencyUnit)} · {g._count.memberships}/{g.slots} participantes</p>
               <p className="text-xs text-slate-500">{isOrganizer ? "Eres organizador" : "Participante"}{turnNumber ? ` · tu turno: ${turnNumber}` : ""}</p>
-              {current && <p className="text-sm">Ronda {current.number}: cobra <strong>{current.recipient.user.name}</strong> · vence {fecha(current.dueAt)}</p>}
+              {current && <p className="text-sm">Ronda {current.number}: cobra <strong>{memberName(current.recipient)}</strong> · vence {fecha(current.dueAt)}</p>}
               {contributions.length > 0 && <p className="badge bg-yellow-100 text-yellow-800">Tienes una cuota pendiente</p>}
             </Link>
           );

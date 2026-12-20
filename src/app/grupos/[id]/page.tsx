@@ -6,7 +6,8 @@ import { bs, duracion, fecha } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
 import { Avatar } from "@/components/avatar";
 import { fileUrl } from "@/lib/storage";
-import { closeRegistration, cancelGroup, leaveGroup } from "@/app/actions/groups";
+import { closeRegistration, leaveGroup } from "@/app/actions/groups";
+import { memberName, memberPhoto } from "@/lib/members";
 
 export default async function GroupHome({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -37,7 +38,7 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
               <a className="btn-whatsapp w-full" target="_blank" href={waLink(`¡Únete a mi pasanaku "${group.name}"! Cuota ${bs(group.contributionAmount)}. Regístrate con tu foto aquí: ${joinLink} (código ${group.joinCode})`)}>Compartir por WhatsApp</a>
             </div>
           )}
-          {group.joinMode !== "CODIGO" && isOrganizer && <Link href={`/grupos/${id}/participantes`} className="btn-secondary w-full">Crear invitaciones personales</Link>}
+          {isOrganizer && <Link href={`/grupos/${id}/participantes`} className="btn-secondary w-full">Anotar participantes a mano{group.joinMode !== "CODIGO" ? " o invitar" : ""}</Link>}
           {isOrganizer && (
             <form action={closeRegistration} className="space-y-1">
               <input type="hidden" name="groupId" value={id} />
@@ -63,10 +64,10 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
         <section className="card space-y-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Ronda {current.number} de {group.slots}</p>
           <div className="flex items-center gap-3">
-            <Avatar src={fileUrl(current.recipient.user.photoKey)} name={current.recipient.user.name} size={56} />
+            <Avatar src={fileUrl(memberPhoto(current.recipient))} name={memberName(current.recipient)} size={56} />
             <div>
               <p className="text-sm text-slate-500">Cobra</p>
-              <p className="text-lg font-bold">{current.recipient.user.name}</p>
+              <p className="text-lg font-bold">{memberName(current.recipient)}</p>
               <p className="text-sm">{bs(potAmount(group))}</p>
             </div>
           </div>
@@ -87,9 +88,7 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
         <p>Ingreso: {group.joinMode === "AMBOS" ? "código o invitación" : group.joinMode === "CODIGO" ? "solo código" : "solo invitación"}{group.requireCi ? " · CI verificado" : ""}{group.minTrustScore ? ` · confianza mínima ${group.minTrustScore}` : ""}</p>
         {group.startAt && <p>Primer pago: {fecha(group.startAt)}</p>}
         {me?.turnNumber && <p>Tu turno: <strong>#{me.turnNumber}</strong></p>}
-        {isOrganizer && ["INSCRIPCION", "SORTEO"].includes(group.status) && (
-          <form action={cancelGroup} className="pt-2"><input type="hidden" name="groupId" value={id} /><button className="text-xs text-alert-600 underline">Cancelar grupo</button></form>
-        )}
+        {isOrganizer && <Link href={`/grupos/${id}/editar`} className="inline-block pt-2 text-sm font-semibold text-brand-700 underline">✍️ Editar o eliminar el grupo</Link>}
       </section>
     </div>
   );

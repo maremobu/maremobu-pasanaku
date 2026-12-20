@@ -2,6 +2,7 @@ import { getGroupAccess, potAmount } from "@/lib/groups";
 import { db } from "@/lib/db";
 import { bs } from "@/lib/format";
 import { CalendarView } from "./calendar-lazy";
+import { memberFirstName } from "@/lib/members";
 
 export const metadata = { title: "Calendario" };
 
@@ -12,7 +13,7 @@ export default async function CalendarPage({ params }: { params: Promise<{ id: s
   if (rounds.length === 0) return <div className="card text-sm text-slate-600">El calendario aparece cuando el pasanaku inicia.</div>;
   const events = rounds.map((r) => ({
     id: r.id,
-    title: `#${r.number} ${r.recipient.user.name.split(" ")[0]}${r.recipientId === me?.id ? " (tú)" : ""}`,
+    title: `#${r.number} ${memberFirstName(r.recipient)}${r.recipientId === me?.id ? " (tú)" : ""}`,
     start: r.dueAt.toISOString(),
     url: `/grupos/${id}/rondas/${r.number}`,
     color: r.status === "ENTREGADA" ? "#94a3b8" : r.recipientId === me?.id ? "#059669" : r.status === "EN_CURSO" ? "#d93636" : "#111111",

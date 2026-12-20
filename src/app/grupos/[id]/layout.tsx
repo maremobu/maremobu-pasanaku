@@ -6,7 +6,7 @@ import Link from "next/link";
 
 export default async function GroupLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { group, isOrganizer, organizerActive } = await getGroupAccess(id);
+  const { group, isOrganizer, isAdmin, organizerActive } = await getGroupAccess(id);
   return (
     <div className="space-y-4">
       <div className="space-y-1">
@@ -25,7 +25,7 @@ export default async function GroupLayout({ children, params }: { children: Reac
             : "La suscripción del organizador está vencida; algunas acciones están en pausa."}
         </div>
       )}
-      <GroupTabs id={id} showDraw={group.status === "SORTEO" || group.status === "INSCRIPCION"} />
+      <GroupTabs id={id} showDraw={group.status === "SORTEO" || group.status === "INSCRIPCION"} showEdit={isOrganizer || isAdmin} />
       {children}
     </div>
   );

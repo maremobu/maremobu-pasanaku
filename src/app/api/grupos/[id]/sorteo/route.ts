@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { fileUrl } from "@/lib/storage";
+import { memberName, memberPhoto } from "@/lib/members";
 
 /** Estado del sorteo para la ruleta en vivo (se consulta cada ~1,5 s). */
 export async function GET(_: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -22,7 +23,7 @@ export async function GET(_: Request, ctx: { params: Promise<{ id: string }> }) 
       status: group.status,
       slots: group.slots,
       members: group.memberships.map((m) => ({
-        id: m.id, name: m.user.name, photo: fileUrl(m.user.photoKey), turnNumber: m.turnNumber, reserved: m.reserved,
+        id: m.id, name: memberName(m), photo: fileUrl(memberPhoto(m)), turnNumber: m.turnNumber, reserved: m.reserved,
       })),
       lastEvent: last && {
         id: last.id, turnNumber: last.turnNumber, membershipId: last.membershipId,

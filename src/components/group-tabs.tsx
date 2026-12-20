@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export function GroupTabs({ id, showDraw }: { id: string; showDraw: boolean }) {
+export function GroupTabs({ id, showDraw, showEdit = false }: { id: string; showDraw: boolean; showEdit?: boolean }) {
   const path = usePathname();
   const tabs = [
     ["", "Resumen"],
@@ -11,6 +11,7 @@ export function GroupTabs({ id, showDraw }: { id: string; showDraw: boolean }) {
     ["/rondas", "Rondas"],
     ["/calendario", "Calendario"],
     ["/reportes", "Reportes"],
+    ...(showEdit ? [["/editar", "✍️ Editar"]] : []),
   ];
   return (
     <nav className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1">

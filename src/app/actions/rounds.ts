@@ -25,7 +25,7 @@ export async function uploadRecipientQr(_: ActionState, form: FormData): Promise
     if (me?.id !== round.recipientId && !isOrganizer) return { error: "Solo quien cobra en esta ronda puede subir su QR." };
     if (group.status !== "ACTIVO" || round.status === "ENTREGADA") return { error: "Esta ronda ya está cerrada." };
     const file = form.get("qr") as File | null;
-    const e = validateImage(file, true);
+    const e = await validateImage(file, true);
     if (e) return { error: e };
     await db.round.update({ where: { id: round.id }, data: { recipientQrKey: await saveImage("qr", file!) } });
     refresh(round.groupId);
@@ -48,13 +48,13 @@ export async function reportPayment(_: ActionState, form: FormData): Promise<Act
     const method = String(form.get("method")) as PaymentMethod;
     if (!["EFECTIVO", "QR"].includes(method)) return { error: "Elige el medio de pago." };
     const file = form.get("receipt") as File | null;
-    const e = validateImage(file, method === "QR");
+    const e = await validateImage(file, method === "QR");
     if (e) return { error: method === "QR" ? `Comprobante: ${e}` : e };
     await db.contribution.update({
       where: { id: c.id },
       data: {
         method, status: "REPORTADO", reportedAt: new Date(),
-        note: String(form.get("note") ?? "").trim() || null,
+        note: String(form.get("note") ?? "").trim().slice(0, 300) || null,
         ...(file && file.size > 0 ? { receiptKey: await saveImage("comprobantes", file) } : {}),
       },
     });
@@ -130,6 +130,7 @@ export async function markDelivered(form: FormData) {
   if (remaining === 0) {
     await db.group.update({ where: { id: group.id }, data: { status: "FINALIZADO" } });
     for (const m of group.memberships) {
+      if (!m.userId) continue;
       const impagos = await db.contribution.count({ where: { membershipId: m.id, note: "IMPAGO", status: { not: "CONFIRMADO" } } });
       if (impagos === 0) await adjustTrust(m.userId, TRUST.GRUPO_COMPLETADO, `Pasanaku completado · ${group.name}`, group.id);
     }

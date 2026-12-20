@@ -21,3 +21,7 @@ export async function sendEmail(to: string, subject: string, html: string): Prom
   if (!res.ok) console.error("Resend", res.status, await res.text().catch(() => ""));
   return res.ok;
 }
+
+/** Escapa texto escrito por usuarios antes de ponerlo en un correo HTML. */
+export const escapeHtml = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);

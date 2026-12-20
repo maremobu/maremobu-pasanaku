@@ -6,7 +6,8 @@ import { db } from "@/lib/db";
 import { createSession, requireAdmin, requireUser } from "@/lib/session";
 import { normalizePhone } from "@/lib/format";
 import { createResetToken, findValidReset, recentResetCount } from "@/lib/reset";
-import { emailConfigured, sendEmail } from "@/lib/email";
+import { emailConfigured, sendEmail, escapeHtml } from "@/lib/email";
+import { clientIp, isLimited, recordAttempt, MIN, TOO_MANY } from "@/lib/ratelimit";
 import { baseUrl } from "@/lib/url";
 import type { ActionState } from "@/components/form-bits";
 
@@ -15,6 +16,9 @@ const GENERIC = "Si los datos corresponden a una cuenta con correo registrado, t
 export async function requestReset(_: ActionState, form: FormData): Promise<ActionState> {
   const raw = String(form.get("identifier") ?? "").trim();
   if (!raw) return { error: "Escribe tu celular o tu correo." };
+  const ipKey = `reset:${await clientIp()}`;
+  if (await isLimited(ipKey, 20, 60 * MIN)) return { error: TOO_MANY };
+  await recordAttempt(ipKey);
   if (!emailConfigured()) {
     return { error: "La recuperación por correo aún no está activa. Pide al administrador o a tu organizador un enlace de recuperación por WhatsApp." };
   }
@@ -31,7 +35,7 @@ export async function requestReset(_: ActionState, form: FormData): Promise<Acti
       "Recupera tu cuenta de MAREMOBU Pasanaku",
       `<div style="font-family:Arial,sans-serif;max-width:480px">
         <h2 style="color:#d93636">MAREMOBU PASANAKU BOLIVIA</h2>
-        <p>Hola ${user.name.split(" ")[0]}, recibimos un pedido para cambiar tu contraseña.</p>
+        <p>Hola ${escapeHtml(user.name.split(" ")[0]!)}, recibimos un pedido para cambiar tu contraseña.</p>
         <p><a href="${link}" style="display:inline-block;background:#d93636;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:bold">Crear contraseña nueva</a></p>
         <p style="color:#64748b;font-size:13px">El enlace sirve una sola vez y vence en 1 hora. Si no fuiste tú, ignora este correo.</p>
       </div>`,
@@ -49,7 +53,7 @@ export async function resetPassword(_: ActionState, form: FormData): Promise<Act
   const reset = await findValidReset(token);
   if (!reset) return { error: "El enlace venció o ya fue usado. Pide uno nuevo." };
   await db.$transaction([
-    db.user.update({ where: { id: reset.userId }, data: { passwordHash: await bcrypt.hash(password, 10) } }),
+    db.user.update({ where: { id: reset.userId }, data: { passwordHash: await bcrypt.hash(password, 10), sessionVersion: { increment: 1 } } }),
     db.passwordReset.updateMany({ where: { userId: reset.userId, usedAt: null }, data: { usedAt: new Date() } }),
   ]);
   await createSession(reset.userId);
@@ -60,9 +64,15 @@ export async function changePassword(_: ActionState, form: FormData): Promise<Ac
   const user = await requireUser();
   const current = String(form.get("current") ?? "");
   const password = String(form.get("password") ?? "");
-  if (!(await bcrypt.compare(current, user.passwordHash))) return { error: "La contraseña actual no es correcta." };
+  const key = `chpass:${user.id}`;
+  if (await isLimited(key, 6, 15 * MIN)) return { error: TOO_MANY };
+  if (!(await bcrypt.compare(current, user.passwordHash))) {
+    await recordAttempt(key);
+    return { error: "La contraseña actual no es correcta." };
+  }
   if (password.length < 6) return { error: "La nueva contraseña debe tener al menos 6 caracteres." };
-  await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(password, 10) } });
+  await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(password, 10), sessionVersion: { increment: 1 } } });
+  await createSession(user.id); // esta sesión sigue; las de otros dispositivos se cierran
   return { ok: "Contraseña cambiada." };
 }
 

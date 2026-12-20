@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { bs, fecha } from "@/lib/format";
 import { fileUrl } from "@/lib/storage";
 import { Avatar } from "@/components/avatar";
+import { memberName, memberPhoto } from "@/lib/members";
 
 const ST = { PENDIENTE: ["Próxima", "bg-slate-100 text-slate-600"], EN_CURSO: ["En curso", "bg-yellow-100 text-yellow-800"], ENTREGADA: ["Entregada ✔", "bg-emerald-100 text-emerald-800"] } as const;
 
@@ -25,9 +26,9 @@ export default async function Rounds({ params }: { params: Promise<{ id: string 
           <li key={r.id}>
             <Link href={`/grupos/${id}/rondas/${r.number}`} className={`card flex items-center gap-3 hover:border-brand-500 ${r.recipientId === me?.id ? "border-gold-400" : ""}`}>
               <span className="w-10 text-center font-mono text-lg font-bold text-slate-400">#{r.number}</span>
-              <Avatar src={fileUrl(r.recipient.user.photoKey)} name={r.recipient.user.name} size={44} />
+              <Avatar src={fileUrl(memberPhoto(r.recipient))} name={memberName(r.recipient)} size={44} />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{r.recipient.user.name}{r.recipientId === me?.id && " (tú)"}</p>
+                <p className="truncate font-semibold">{memberName(r.recipient)}{r.recipientId === me?.id && " (tú)"}</p>
                 <p className="text-xs text-slate-500">{fecha(r.dueAt)} · {bs(potAmount(group))} · {ok}/{r.contributions.length} pagos</p>
               </div>
               <div className="flex flex-col items-end gap-1">

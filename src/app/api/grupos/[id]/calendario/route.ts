@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { bs } from "@/lib/format";
+import { memberName } from "@/lib/members";
 
 const esc = (s: string) => s.replace(/[\\,;]/g, (m) => `\\${m}`).replace(/\n/g, "\\n");
 const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
@@ -22,7 +23,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   for (const r of group.rounds) {
     const mine = r.recipientId === me?.id;
     const summary = mine ? `🎉 Cobras tu pasanaku (${group.name})` : `Pagar ${bs(group.contributionAmount)} · pasanaku ${group.name}`;
-    const desc = `Ronda ${r.number}. Cobra ${r.recipient.user.name}. ${origin}/grupos/${id}/rondas/${r.number}`;
+    const desc = `Ronda ${r.number}. Cobra ${memberName(r.recipient)}. ${origin}/grupos/${id}/rondas/${r.number}`;
     lines.push(
       "BEGIN:VEVENT", `UID:${r.id}@maremobu-pasanaku`, `DTSTAMP:${stamp(new Date())}`,
       `DTSTART:${stamp(r.dueAt)}`, `DTEND:${stamp(new Date(r.dueAt.getTime() + 30 * 60_000))}`,

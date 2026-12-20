@@ -15,7 +15,8 @@ function secret() {
 }
 
 export async function createSession(userId: string) {
-  const token = await new SignJWT({ sub: userId })
+  const u = await db.user.findUnique({ where: { id: userId }, select: { sessionVersion: true } });
+  const token = await new SignJWT({ sub: userId, sv: u?.sessionVersion ?? 0 })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${MAX_AGE}s`)
@@ -33,22 +34,25 @@ export async function destroySession() {
   (await cookies()).delete(COOKIE);
 }
 
-async function readUserId(): Promise<string | null> {
+async function readToken(): Promise<{ id: string; sv: number } | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, secret());
-    return typeof payload.sub === "string" ? payload.sub : null;
+    const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
+    if (typeof payload.sub !== "string") return null;
+    return { id: payload.sub, sv: typeof payload.sv === "number" ? payload.sv : 0 };
   } catch {
     return null;
   }
 }
 
-/** Usuario actual o null. Se memoriza por request. */
+/** Usuario actual o null. Se memoriza por request. Al cambiar la contraseña, las sesiones anteriores dejan de valer. */
 export const getCurrentUser = cache(async () => {
-  const id = await readUserId();
-  if (!id) return null;
-  return db.user.findUnique({ where: { id } });
+  const t = await readToken();
+  if (!t) return null;
+  const user = await db.user.findUnique({ where: { id: t.id } });
+  if (!user || user.sessionVersion !== t.sv) return null;
+  return user;
 });
 
 /** Exige sesión; si no hay, manda a /ingresar. */

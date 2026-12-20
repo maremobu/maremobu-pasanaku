@@ -5,8 +5,11 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { getGroupAccess, requireOrganizer } from "@/lib/groups";
 import { randomCode, randomToken, fairIndex } from "@/lib/codes";
-import { parseBoliviaDateTime } from "@/lib/format";
+import { normalizePhone, parseBoliviaDateTime } from "@/lib/format";
+import { memberName, memberPhone } from "@/lib/members";
 import { addPeriods } from "@/lib/schedule";
+import { deleteFile } from "@/lib/storage";
+import { isLimited, recordAttempt, MIN, TOO_MANY } from "@/lib/ratelimit";
 import { subscriptionState, TRIAL_DAYS } from "@/lib/settings";
 import type { ActionState } from "@/components/form-bits";
 import type { FrequencyUnit, JoinMode } from "@/generated/prisma/enums";
@@ -25,33 +28,43 @@ async function uniqueJoinCode() {
   throw new Error("No se pudo generar el código. Intenta de nuevo.");
 }
 
+/** Lee y valida los campos del formulario del grupo (crear y editar). */
+function readGroupFields(form: FormData) {
+  const has = (k: string) => form.has(k);
+  const f = {
+    name: String(form.get("name") ?? "").trim().replace(/\s+/g, " "),
+    description: String(form.get("description") ?? "").trim().slice(0, 1000) || null,
+    amount: has("contributionAmount") ? Number(form.get("contributionAmount")) : null,
+    slots: has("slots") ? Number(form.get("slots")) : null,
+    frequencyValue: has("frequencyValue") ? Number(form.get("frequencyValue")) : null,
+    frequencyUnit: has("frequencyUnit") ? (String(form.get("frequencyUnit")) as FrequencyUnit) : null,
+    lateFee: has("lateFeeAmount") ? Number(form.get("lateFeeAmount") || 0) : null,
+    graceValue: has("graceValue") ? Number(form.get("graceValue") || 0) : null,
+    graceUnit: has("graceUnit") ? (String(form.get("graceUnit") || "HORAS") as FrequencyUnit) : null,
+    joinMode: has("joinMode") ? (String(form.get("joinMode")) as JoinMode) : null,
+    requireCi: form.get("requireCi") === "on",
+    minTrustScore: has("minTrustScore") ? Number(form.get("minTrustScore") || 0) : null,
+    startAt: has("startAt") ? parseBoliviaDateTime(String(form.get("startAt") ?? "")) : undefined,
+  };
+  let error: string | null = null;
+  if (f.name.length < 3 || f.name.length > 80) error = "Ponle un nombre al grupo (3 a 80 letras).";
+  else if (f.amount !== null && !(f.amount > 0 && f.amount <= 1_000_000)) error = "La cuota debe ser mayor a 0 Bs.";
+  else if (f.slots !== null && (!Number.isInteger(f.slots) || f.slots < 2 || f.slots > 100)) error = "El grupo debe tener entre 2 y 100 participantes.";
+  else if (f.frequencyValue !== null && (!Number.isInteger(f.frequencyValue) || f.frequencyValue < 1 || f.frequencyValue > 1000)) error = "La frecuencia debe ser un número entero mayor a 0.";
+  else if ((f.frequencyUnit && !UNITS.includes(f.frequencyUnit)) || (f.graceUnit && !UNITS.includes(f.graceUnit))) error = "Unidad de tiempo inválida.";
+  else if ((f.lateFee !== null && !(f.lateFee >= 0 && f.lateFee <= 1_000_000)) || (f.graceValue !== null && !(Number.isInteger(f.graceValue) && f.graceValue >= 0))) error = "La multa y la tolerancia no pueden ser negativas.";
+  else if (f.joinMode && !MODES.includes(f.joinMode)) error = "Elige cómo ingresan los participantes.";
+  else if (f.minTrustScore !== null && !(Number.isInteger(f.minTrustScore) && f.minTrustScore >= 0 && f.minTrustScore <= 100)) error = "La confianza mínima va de 0 a 100.";
+  return { f, error };
+}
+
 export async function createGroup(_: ActionState, form: FormData): Promise<ActionState> {
   const user = await requireUser();
   const sub = subscriptionState(user);
   if (!sub.active) return { error: "Tu suscripción venció. Renueva por USD 2 al mes para crear grupos." };
-
-  const name = String(form.get("name") ?? "").trim();
-  const description = String(form.get("description") ?? "").trim() || null;
-  const amount = Number(form.get("contributionAmount"));
-  const slots = Number(form.get("slots"));
-  const frequencyValue = Number(form.get("frequencyValue"));
-  const frequencyUnit = String(form.get("frequencyUnit")) as FrequencyUnit;
-  const lateFee = Number(form.get("lateFeeAmount") || 0);
-  const graceValue = Number(form.get("graceValue") || 0);
-  const graceUnit = String(form.get("graceUnit") || "HORAS") as FrequencyUnit;
-  const joinMode = String(form.get("joinMode")) as JoinMode;
-  const requireCi = form.get("requireCi") === "on";
-  const minTrustScore = Number(form.get("minTrustScore") || 0);
-  const startAt = parseBoliviaDateTime(String(form.get("startAt") ?? ""));
-
-  if (name.length < 3) return { error: "Ponle un nombre al grupo." };
-  if (!(amount > 0)) return { error: "La cuota debe ser mayor a 0 Bs." };
-  if (!Number.isInteger(slots) || slots < 2 || slots > 100) return { error: "El grupo debe tener entre 2 y 100 participantes." };
-  if (!Number.isInteger(frequencyValue) || frequencyValue < 1) return { error: "La frecuencia debe ser un número entero mayor a 0." };
-  if (!UNITS.includes(frequencyUnit) || !UNITS.includes(graceUnit)) return { error: "Unidad de tiempo inválida." };
-  if (!(lateFee >= 0) || !(graceValue >= 0)) return { error: "La multa y la tolerancia no pueden ser negativas." };
-  if (!MODES.includes(joinMode)) return { error: "Elige cómo ingresan los participantes." };
-  if (!(minTrustScore >= 0 && minTrustScore <= 100)) return { error: "La confianza mínima va de 0 a 100." };
+  const { f, error } = readGroupFields(form);
+  if (error) return { error };
+  if (f.amount === null || f.slots === null || f.frequencyValue === null || !f.frequencyUnit || !f.joinMode) return { error: "Completa los datos del grupo." };
 
   if (sub.neverStarted) {
     await db.user.update({ where: { id: user.id }, data: { trialEndsAt: new Date(Date.now() + TRIAL_DAYS * 86_400_000) } });
@@ -59,16 +72,116 @@ export async function createGroup(_: ActionState, form: FormData): Promise<Actio
 
   const group = await db.group.create({
     data: {
-      name, description, organizerId: user.id,
-      contributionAmount: amount, slots, frequencyValue, frequencyUnit,
-      lateFeeAmount: lateFee, graceValue, graceUnit, joinMode, requireCi, minTrustScore,
-      startAt, joinCode: await uniqueJoinCode(),
+      name: f.name, description: f.description, organizerId: user.id,
+      contributionAmount: f.amount, slots: f.slots, frequencyValue: f.frequencyValue, frequencyUnit: f.frequencyUnit,
+      lateFeeAmount: f.lateFee ?? 0, graceValue: f.graceValue ?? 0, graceUnit: f.graceUnit ?? "HORAS",
+      joinMode: f.joinMode, requireCi: f.requireCi, minTrustScore: f.minTrustScore ?? 0,
+      startAt: f.startAt ?? null, joinCode: await uniqueJoinCode(),
       memberships: { create: { userId: user.id, isOrganizer: true, turnNumber: 1, reserved: true } },
     },
   });
   redirect(`/grupos/${group.id}`);
 }
 
+/** El organizador corrige su grupo. Lo que se puede cambiar depende de la etapa. */
+export async function editGroup(_: ActionState, form: FormData): Promise<ActionState> {
+  const groupId = String(form.get("groupId"));
+  try {
+    const { group } = await requireOrganizer(groupId);
+    const { f, error } = readGroupFields(form);
+    if (error) return { error };
+    const st = group.status;
+    const confirmed = await db.contribution.count({ where: { round: { groupId }, status: "CONFIRMADO" } });
+    const data: Record<string, unknown> = { name: f.name, description: f.description };
+    let reschedule = false;
+
+    if (st === "INSCRIPCION" || st === "SORTEO" || st === "ACTIVO") {
+      if (f.lateFee !== null) data.lateFeeAmount = f.lateFee;
+      if (f.graceValue !== null) data.graceValue = f.graceValue;
+      if (f.graceUnit) data.graceUnit = f.graceUnit;
+      if (f.amount !== null && Number(group.contributionAmount) !== f.amount) {
+        if (confirmed > 0) return { error: "La cuota ya no se puede cambiar: hay pagos confirmados." };
+        data.contributionAmount = f.amount;
+      }
+      if (f.frequencyValue !== null) data.frequencyValue = f.frequencyValue;
+      if (f.frequencyUnit) data.frequencyUnit = f.frequencyUnit;
+      if (f.startAt !== undefined) {
+        if (st === "ACTIVO" && !f.startAt) return { error: "El pasanaku ya empezó: indica la fecha del primer pago." };
+        data.startAt = f.startAt;
+      }
+      reschedule = st === "ACTIVO";
+    }
+    if (st === "INSCRIPCION" || st === "SORTEO") {
+      if (f.joinMode) data.joinMode = f.joinMode;
+      data.requireCi = f.requireCi;
+      if (f.minTrustScore !== null) data.minTrustScore = f.minTrustScore;
+    }
+    if (st === "INSCRIPCION" && f.slots !== null) {
+      if (f.slots < group.memberships.length) return { error: `Ya hay ${group.memberships.length} participantes: los turnos no pueden ser menos.` };
+      data.slots = f.slots;
+    }
+
+    await db.$transaction(async (tx) => {
+      const g = await tx.group.update({ where: { id: groupId }, data });
+      if (st === "INSCRIPCION" && f.slots !== null) {
+        await tx.membership.updateMany({ where: { groupId, turnNumber: { gt: f.slots } }, data: { turnNumber: null, reserved: false } });
+      }
+      if (data.contributionAmount !== undefined && st === "ACTIVO") {
+        await tx.contribution.updateMany({ where: { round: { groupId }, status: { not: "CONFIRMADO" } }, data: { amount: g.contributionAmount } });
+      }
+      if (reschedule && g.startAt) {
+        const rounds = await tx.round.findMany({ where: { groupId, status: { not: "ENTREGADA" } } });
+        for (const r of rounds) {
+          await tx.round.update({ where: { id: r.id }, data: { dueAt: addPeriods(g.startAt, g.frequencyValue, g.frequencyUnit, r.number - 1) } });
+        }
+      }
+    });
+  } catch (e) {
+    return err(e);
+  }
+  refresh(groupId);
+  redirect(`/grupos/${groupId}`);
+}
+
+/**
+ * Elimina un grupo creado por error o de prueba. Para proteger a los participantes,
+ * no se puede si otras personas con cuenta ya tienen pagos confirmados o pozos entregados en él.
+ */
+export async function deleteGroup(_: ActionState, form: FormData): Promise<ActionState> {
+  const groupId = String(form.get("groupId"));
+  try {
+    const { group, isOrganizer, isAdmin } = await getGroupAccess(groupId);
+    if (!isOrganizer && !isAdmin) return { error: "Solo el organizador puede eliminar el grupo." };
+    if (String(form.get("confirm") ?? "").trim().toUpperCase() !== "ELIMINAR") return { error: "Escribe ELIMINAR para confirmar." };
+    const otherAccounts = group.memberships.some((m) => m.userId && m.userId !== group.organizerId);
+    const [confirmed, delivered] = await Promise.all([
+      db.contribution.count({ where: { round: { groupId }, status: "CONFIRMADO" } }),
+      db.round.count({ where: { groupId, status: "ENTREGADA" } }),
+    ]);
+    if (!isAdmin && otherAccounts && (confirmed > 0 || delivered > 0)) {
+      return { error: "Este grupo tiene pagos o entregas registrados de participantes con cuenta. Para protegerlos no se puede eliminar. Si necesitas cerrarlo, escríbenos." };
+    }
+    const rounds = await db.round.findMany({ where: { groupId }, select: { recipientQrKey: true, contributions: { select: { receiptKey: true } } } });
+    const files = rounds.flatMap((r) => [r.recipientQrKey, ...r.contributions.map((c) => c.receiptKey)]).filter((k): k is string => !!k);
+    const events = await db.trustEvent.findMany({ where: { groupId } });
+    await db.$transaction(async (tx) => {
+      // Deshacer la confianza ganada o perdida en este grupo
+      const byUser = new Map<string, number>();
+      for (const e of events) byUser.set(e.userId, (byUser.get(e.userId) ?? 0) + e.delta);
+      for (const [userId, delta] of byUser) {
+        const u = await tx.user.findUnique({ where: { id: userId }, select: { trustScore: true } });
+        if (u) await tx.user.update({ where: { id: userId }, data: { trustScore: Math.max(0, Math.min(100, u.trustScore - delta)) } });
+      }
+      await tx.trustEvent.deleteMany({ where: { groupId } });
+      await tx.round.deleteMany({ where: { groupId } });
+      await tx.group.delete({ where: { id: groupId } });
+    });
+    await Promise.all(files.map((k) => deleteFile(k).catch(() => undefined)));
+  } catch (e) {
+    return err(e);
+  }
+  redirect("/panel?eliminado=1");
+}
 /** Valida si el usuario puede entrar al grupo. */
 async function checkCanJoin(groupId: string, userId: string) {
   const [group, user] = await Promise.all([
@@ -91,9 +204,14 @@ async function checkCanJoin(groupId: string, userId: string) {
 
 export async function joinByCode(_: ActionState, form: FormData): Promise<ActionState> {
   const user = await requireUser();
-  const code = String(form.get("code") ?? "").trim().toUpperCase();
+  const code = String(form.get("code") ?? "").trim().toUpperCase().slice(0, 12);
+  const key = `join:${user.id}`;
+  if (await isLimited(key, 15, 15 * MIN)) return { error: TOO_MANY };
   const group = await db.group.findUnique({ where: { joinCode: code } });
-  if (!group) return { error: "Código no encontrado." };
+  if (!group) {
+    await recordAttempt(key);
+    return { error: "Código no encontrado." };
+  }
   if (group.joinMode === "INVITACION") return { error: "Este grupo solo acepta participantes por invitación personal." };
   try {
     const { already } = await checkCanJoin(group.id, user.id);
@@ -129,7 +247,7 @@ export async function createInvitation(_: ActionState, form: FormData): Promise<
   try {
     const { group } = await requireOrganizer(groupId);
     if (group.joinMode === "CODIGO") return { error: "El grupo está configurado solo con código." };
-    const label = String(form.get("label") ?? "").trim() || null;
+    const label = String(form.get("label") ?? "").trim().slice(0, 80) || null;
     await db.invitation.create({ data: { groupId, token: randomToken(), label } });
     refresh(groupId);
     return { ok: "Invitación creada. Envíala por WhatsApp." };
@@ -152,8 +270,82 @@ export async function removeMember(form: FormData) {
   await requireOrganizer(m.groupId);
   if (m.isOrganizer) throw new Error("No puedes quitar al organizador.");
   if (!["INSCRIPCION", "SORTEO"].includes(m.group.status)) throw new Error("Ya no se pueden quitar participantes.");
-  await db.membership.delete({ where: { id } });
+  await db.$transaction(async (tx) => {
+    await tx.drawEvent.deleteMany({ where: { groupId: m.groupId, membershipId: id } });
+    await tx.membership.delete({ where: { id } });
+    if (m.group.status === "SORTEO") {
+      // En el sorteo los cupos son iguales a los participantes: al quitar uno se ajustan.
+      const n = await tx.membership.count({ where: { groupId: m.groupId } });
+      await tx.group.update({ where: { id: m.groupId }, data: { slots: n } });
+      await tx.membership.updateMany({ where: { groupId: m.groupId, turnNumber: { gt: n } }, data: { turnNumber: null, reserved: false } });
+    }
+  });
   refresh(m.groupId);
+}
+
+/** Lee líneas "Nombre, celular" (el celular es opcional). */
+function parseGuestLines(raw: string) {
+  const out: { name: string; phone: string | null; badPhone: boolean; line: string }[] = [];
+  for (const line of raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    // Todo lo que esté al final y parezca número se toma como celular
+    const m = line.match(/^(.*?)[\s,;:–-]*(\+?\d[\d\s-]*)?$/);
+    const name = (m?.[1] ?? line).trim().replace(/\s+/g, " ");
+    const rawPhone = m?.[2]?.trim() ?? "";
+    const phone = rawPhone ? normalizePhone(rawPhone) : null;
+    out.push({ name, phone, badPhone: !!rawPhone && !phone, line });
+  }
+  return out;
+}
+
+/** El organizador anota participantes a mano (sin que tengan cuenta). Uno por línea. */
+export async function addGuests(_: ActionState, form: FormData): Promise<ActionState> {
+  const groupId = String(form.get("groupId"));
+  try {
+    const { group } = await requireOrganizer(groupId);
+    if (group.status !== "INSCRIPCION") return { error: "Solo se pueden anotar participantes durante la inscripción." };
+    const rows = parseGuestLines(String(form.get("guests") ?? ""));
+    if (rows.length === 0) return { error: "Escribe al menos un nombre." };
+    if (rows.length > 100) return { error: "Máximo 100 personas a la vez." };
+    for (const r of rows) {
+      if (r.name.length < 3 || r.name.length > 80 || /\d/.test(r.name)) return { error: `Nombre inválido en: "${r.line}".` };
+      if (r.badPhone) return { error: `Celular inválido en: "${r.line}". Usa 8 dígitos (6… o 7…).` };
+    }
+    const free = group.slots - group.memberships.length;
+    if (rows.length > free) {
+      return { error: `Solo quedan ${free} cupo(s) y quieres anotar ${rows.length}. Aumenta los turnos en "Editar grupo" o anota menos.` };
+    }
+    const phones = new Set(group.memberships.map((m) => memberPhone(m)).filter(Boolean));
+    for (const r of rows) {
+      if (r.phone && phones.has(r.phone)) return { error: `El celular de "${r.name}" ya está en el grupo.` };
+      if (r.phone) phones.add(r.phone);
+    }
+    await db.membership.createMany({ data: rows.map((r) => ({ groupId, guestName: r.name, guestPhone: r.phone })) });
+    refresh(groupId);
+    return { ok: rows.length === 1 ? `${rows[0]!.name} fue anotado.` : `${rows.length} participantes anotados.` };
+  } catch (e) {
+    return err(e);
+  }
+}
+
+/** Corrige el nombre o el celular de un participante anotado a mano. */
+export async function updateGuest(_: ActionState, form: FormData): Promise<ActionState> {
+  const id = String(form.get("membershipId"));
+  try {
+    const m = await db.membership.findUnique({ where: { id } });
+    if (!m || m.userId) return { error: "Participante no encontrado." };
+    const { group } = await requireOrganizer(m.groupId);
+    const name = String(form.get("name") ?? "").trim().replace(/\s+/g, " ");
+    const rawPhone = String(form.get("phone") ?? "").trim();
+    const phone = rawPhone ? normalizePhone(rawPhone) : null;
+    if (name.length < 3 || name.length > 80 || /\d/.test(name)) return { error: "Escribe el nombre completo (sin números)." };
+    if (rawPhone && !phone) return { error: "Celular inválido. Usa 8 dígitos (6… o 7…)." };
+    if (phone && group.memberships.some((x) => x.id !== id && memberPhone(x) === phone)) return { error: "Ese celular ya está en el grupo." };
+    await db.membership.update({ where: { id }, data: { guestName: name, guestPhone: phone } });
+    refresh(m.groupId);
+    return { ok: "Datos actualizados." };
+  } catch (e) {
+    return err(e);
+  }
 }
 
 export async function leaveGroup(form: FormData) {
@@ -216,7 +408,7 @@ export async function reserveTurn(_: ActionState, form: FormData): Promise<Actio
       const turn = Number(raw);
       if (!Number.isInteger(turn) || turn < 1 || turn > group.slots) return { error: `El turno debe estar entre 1 y ${group.slots}.` };
       const taken = group.memberships.find((x) => x.turnNumber === turn && x.id !== m.id);
-      if (taken) return { error: `El número ${turn} ya es de ${taken.user.name}.` };
+      if (taken) return { error: `El número ${turn} ya es de ${memberName(taken)}.` };
       await db.membership.update({ where: { id: m.id }, data: { turnNumber: turn, reserved: true } });
     }
     refresh(groupId);
@@ -244,7 +436,7 @@ export async function spinRoulette(groupId: string): Promise<ActionState> {
       }),
     ]);
     refresh(groupId);
-    return { ok: `Turno ${nextTurn}: ${winner.user.name}` };
+    return { ok: `Turno ${nextTurn}: ${memberName(winner)}` };
   } catch (e) {
     return err(e);
   }
@@ -295,12 +487,4 @@ export async function startPasanaku(_: ActionState, form: FormData): Promise<Act
     return err(e);
   }
   redirect(`/grupos/${groupId}`);
-}
-
-export async function cancelGroup(form: FormData) {
-  const groupId = String(form.get("groupId"));
-  const { group } = await requireOrganizer(groupId);
-  if (!["INSCRIPCION", "SORTEO"].includes(group.status)) throw new Error("Un pasanaku en curso no se puede cancelar.");
-  await db.group.update({ where: { id: groupId }, data: { status: "CANCELADO" } });
-  redirect("/panel");
 }

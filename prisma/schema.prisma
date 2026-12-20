@@ -85,6 +85,7 @@ model User {
   ciReviewedBy String?
   trustScore   Int      @default(70) // 0–100
   trialEndsAt  DateTime? // se fija al crear su primer grupo como organizador
+  sessionVersion Int    @default(0) // sube al cambiar la contraseña: cierra las sesiones anteriores
   paidUntil    DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -153,8 +154,10 @@ model Membership {
   id         String   @id @default(cuid())
   groupId    String
   group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  userId     String
-  user       User     @relation(fields: [userId], references: [id])
+  userId     String? // null = participante registrado a mano por el organizador (sin cuenta)
+  user       User?    @relation(fields: [userId], references: [id])
+  guestName  String? // nombre del participante sin cuenta
+  guestPhone String? // celular del participante sin cuenta (591XXXXXXXX)
   turnNumber Int? // número de turno (1 = organizador por defecto)
   reserved   Boolean  @default(false) // turno asignado por el organizador antes del sorteo
   isOrganizer Boolean @default(false)
@@ -238,6 +241,15 @@ model SubscriptionPayment {
   status      SubscriptionPaymentStatus @default(REPORTADO)
   reviewedAt  DateTime?
   createdAt   DateTime                  @default(now())
+}
+
+// Intentos de ingreso y otras acciones sensibles, para frenar ataques de fuerza bruta
+model AuthAttempt {
+  id        String   @id @default(cuid())
+  key       String // p. ej. "login:59170000000"
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
 }
 
 model AppSetting {

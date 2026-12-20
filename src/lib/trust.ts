@@ -8,7 +8,8 @@ export const TRUST = {
   GRUPO_COMPLETADO: 10,
 };
 
-export async function adjustTrust(userId: string, delta: number, reason: string, groupId?: string) {
+export async function adjustTrust(userId: string | null, delta: number, reason: string, groupId?: string) {
+  if (!userId) return; // participante anotado a mano: no tiene calificación de confianza
   const user = await db.user.findUnique({ where: { id: userId }, select: { trustScore: true } });
   if (!user) return;
   const next = Math.max(0, Math.min(100, user.trustScore + delta));

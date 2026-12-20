@@ -6,6 +6,7 @@ import { Roulette } from "./roulette";
 import { ReservationTable } from "./reservation-table";
 import { StartForm } from "./start-form";
 import { resetDraw, reopenRegistration } from "@/app/actions/groups";
+import { memberName } from "@/lib/members";
 
 export const metadata = { title: "Sorteo" };
 
@@ -36,7 +37,7 @@ export default async function DrawPage({ params }: { params: Promise<{ id: strin
           <ReservationTable
             groupId={id}
             slots={group.slots}
-            members={group.memberships.map((m) => ({ id: m.id, name: m.user.name, turnNumber: m.turnNumber, reserved: m.reserved }))}
+            members={group.memberships.map((m) => ({ id: m.id, name: memberName(m), turnNumber: m.turnNumber, reserved: m.reserved }))}
           />
         </section>
       )}
