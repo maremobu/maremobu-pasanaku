@@ -5,7 +5,7 @@ import { fileUrl } from "@/lib/storage";
 import { bs, fecha, periodo, telefonoVisible } from "@/lib/format";
 import { addPeriods } from "@/lib/schedule";
 import { waLink } from "@/lib/whatsapp";
-import { isGuest, memberFirstName, memberName, memberPhone, memberPhoto } from "@/lib/members";
+import { isGuest, memberFirstName, memberName, memberPhone, memberPhoto, pendingCiMembers } from "@/lib/members";
 import { Avatar } from "@/components/avatar";
 import { TrustBadge } from "@/components/trust-badge";
 import { removeMember, verifyCi, revokeInvitation } from "@/app/actions/groups";
@@ -18,6 +18,15 @@ const CI_BADGE = {
   VERIFICADO: ["CI verificado ✔", "bg-emerald-100 text-emerald-800"],
   RECHAZADO: ["CI rechazado", "bg-red-100 text-red-700"],
 } as const;
+
+/** Estado del CI visto desde este grupo: global (administrador) o revisado por el organizador. */
+function CiBadge({ m }: { m: { ciGroupStatus: string | null; user: { ciStatus: keyof typeof CI_BADGE } | null } }) {
+  if (!m.user) return null;
+  if (m.user.ciStatus === "VERIFICADO") return <span className={`badge ${CI_BADGE.VERIFICADO[1]}`}>CI verificado por MAREMOBU ✔</span>;
+  if (m.ciGroupStatus === "VERIFICADO") return <span className={`badge ${CI_BADGE.VERIFICADO[1]}`}>CI revisado por el organizador ✔</span>;
+  if (m.ciGroupStatus === "RECHAZADO") return <span className={`badge ${CI_BADGE.RECHAZADO[1]}`}>CI rechazado en este grupo</span>;
+  return <span className={`badge ${CI_BADGE[m.user.ciStatus][1]}`}>{CI_BADGE[m.user.ciStatus][0]}</span>;
+}
 
 export default async function Members({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -38,8 +47,16 @@ export default async function Members({ params }: { params: Promise<{ id: string
     return `${base} Tu turno es el #${m.turnNumber}.${cobro}${inicio}`;
   };
 
+  const ciPend = canManage && editable ? pendingCiMembers(group) : [];
+
   return (
     <div className="space-y-6">
+      {ciPend.length > 0 && (
+        <p className="rounded-xl bg-yellow-50 p-3 text-sm text-yellow-900">
+          Este grupo exige CI. Antes del sorteo revisa el CI de: <strong>{ciPend.map(memberName).join(", ")}</strong>.
+          Tu revisión vale solo para este grupo.
+        </p>
+      )}
       {canManage && group.status === "INSCRIPCION" && (
         <section className="card space-y-3">
           <h2 className="h2">Anotar participantes a mano</h2>
@@ -71,7 +88,7 @@ export default async function Members({ params }: { params: Promise<{ id: string
                 {m.user ? (
                   <>
                     <TrustBadge score={m.user.trustScore} />
-                    <span className={`badge ${CI_BADGE[m.user.ciStatus][1]}`}>{CI_BADGE[m.user.ciStatus][0]}</span>
+                    <CiBadge m={m} />
                   </>
                 ) : (
                   <span className="badge bg-slate-100 text-slate-600">Sin cuenta · anotado por el organizador</span>
@@ -86,12 +103,12 @@ export default async function Members({ params }: { params: Promise<{ id: string
                       <span className="text-xs text-slate-500">N° {m.user.ciNumber} {m.user.ciExtension}</span>
                     </>
                   )}
-                  {m.user && m.userId && m.user.ciStatus === "PENDIENTE" && (
+                  {m.user && !m.isOrganizer && m.user.ciStatus !== "SIN_CI" && m.user.ciStatus !== "VERIFICADO" && editable && (
                     <form action={verifyCi} className="flex gap-1">
-                      <input type="hidden" name="userId" value={m.userId} />
+                      <input type="hidden" name="membershipId" value={m.id} />
                       <input type="hidden" name="groupId" value={id} />
-                      <button name="decision" value="aprobar" className="btn-primary px-2 py-1 text-xs">Verificar</button>
-                      <button name="decision" value="rechazar" className="btn-secondary px-2 py-1 text-xs">Rechazar</button>
+                      {m.ciGroupStatus !== "VERIFICADO" && <button name="decision" value="aprobar" className="btn-primary px-2 py-1 text-xs">Verificar</button>}
+                      {m.ciGroupStatus !== "RECHAZADO" && <button name="decision" value="rechazar" className="btn-secondary px-2 py-1 text-xs">{m.ciGroupStatus === "VERIFICADO" ? "Anular revisión" : "Rechazar"}</button>}
                     </form>
                   )}
                   {!m.isOrganizer && phone && (

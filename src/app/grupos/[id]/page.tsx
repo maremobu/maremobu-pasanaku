@@ -7,12 +7,13 @@ import { waLink } from "@/lib/whatsapp";
 import { Avatar } from "@/components/avatar";
 import { fileUrl } from "@/lib/storage";
 import { closeRegistration, leaveGroup } from "@/app/actions/groups";
-import { memberName, memberPhoto } from "@/lib/members";
+import { memberName, memberPhoto, pendingCiMembers } from "@/lib/members";
 
 export default async function GroupHome({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { group, me, isOrganizer } = await getGroupAccess(id);
   const url = await baseUrl();
+  const ciPend = pendingCiMembers(group);
   const current = await db.round.findFirst({
     where: { groupId: id, status: "EN_CURSO" },
     include: { recipient: { include: { user: true } }, contributions: true },
@@ -39,10 +40,16 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
             </div>
           )}
           {isOrganizer && <Link href={`/grupos/${id}/participantes`} className="btn-secondary w-full">Anotar participantes a mano{group.joinMode !== "CODIGO" ? " o invitar" : ""}</Link>}
+          {isOrganizer && ciPend.length > 0 && (
+            <p className="rounded-xl bg-yellow-50 p-3 text-sm text-yellow-900">
+              Este grupo exige CI. Para cerrar la inscripción revisa primero el CI de: <strong>{ciPend.map(memberName).join(", ")}</strong>{" "}
+              (<Link href={`/grupos/${id}/participantes`} className="underline">ir a Participantes</Link>).
+            </p>
+          )}
           {isOrganizer && (
             <form action={closeRegistration} className="space-y-1">
               <input type="hidden" name="groupId" value={id} />
-              <button className="btn-primary w-full">Cerrar inscripción e ir al sorteo</button>
+              <button className="btn-primary w-full" disabled={ciPend.length > 0}>Cerrar inscripción e ir al sorteo</button>
               {!full && <p className="hint">Si cierras ahora, los turnos se ajustan a {group.memberships.length} participantes.</p>}
             </form>
           )}
@@ -85,7 +92,7 @@ export default async function GroupHome({ params }: { params: Promise<{ id: stri
         <p>Cuota: <strong>{bs(group.contributionAmount)}</strong> por ronda</p>
         <p>Quien cobra recibe: <strong>{bs(potAmount(group))}</strong></p>
         <p>Multa por mora: <strong>{bs(group.lateFeeAmount)}</strong> después de {duracion(group.graceValue, group.graceUnit)} de tolerancia</p>
-        <p>Ingreso: {group.joinMode === "AMBOS" ? "código o invitación" : group.joinMode === "CODIGO" ? "solo código" : "solo invitación"}{group.requireCi ? " · CI verificado" : ""}{group.minTrustScore ? ` · confianza mínima ${group.minTrustScore}` : ""}</p>
+        <p>Ingreso: {group.joinMode === "AMBOS" ? "código o invitación" : group.joinMode === "CODIGO" ? "solo código" : "solo invitación"}{group.requireCi ? " · CI exigido" : ""}{group.minTrustScore ? ` · confianza mínima ${group.minTrustScore}` : ""}</p>
         {group.startAt && <p>Primer pago: {fecha(group.startAt)}</p>}
         {me?.turnNumber && <p>Tu turno: <strong>#{me.turnNumber}</strong></p>}
         {isOrganizer && <Link href={`/grupos/${id}/editar`} className="inline-block pt-2 text-sm font-semibold text-brand-700 underline">✍️ Editar o eliminar el grupo</Link>}

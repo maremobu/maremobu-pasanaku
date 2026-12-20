@@ -48,7 +48,7 @@ export async function resetPassword(_: ActionState, form: FormData): Promise<Act
   const token = String(form.get("token") ?? "");
   const password = String(form.get("password") ?? "");
   const confirm = String(form.get("confirm") ?? "");
-  if (password.length < 6) return { error: "La contraseña debe tener al menos 6 caracteres." };
+  if (password.length < 8) return { error: "La contraseña debe tener al menos 8 caracteres." };
   if (password !== confirm) return { error: "Las dos contraseñas no coinciden." };
   const reset = await findValidReset(token);
   if (!reset) return { error: "El enlace venció o ya fue usado. Pide uno nuevo." };
@@ -70,7 +70,7 @@ export async function changePassword(_: ActionState, form: FormData): Promise<Ac
     await recordAttempt(key);
     return { error: "La contraseña actual no es correcta." };
   }
-  if (password.length < 6) return { error: "La nueva contraseña debe tener al menos 6 caracteres." };
+  if (password.length < 8) return { error: "La nueva contraseña debe tener al menos 8 caracteres." };
   await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(password, 10), sessionVersion: { increment: 1 } } });
   await createSession(user.id); // esta sesión sigue; las de otros dispositivos se cierran
   return { ok: "Contraseña cambiada." };

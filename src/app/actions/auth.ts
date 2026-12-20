@@ -57,7 +57,7 @@ export async function register(_: ActionState, form: FormData): Promise<ActionSt
   if (await isLimited(regKey, 30, 60 * MIN)) return { error: TOO_MANY };
   await recordAttempt(regKey);
   if (!phone) return { error: "Celular inválido. Usa un número boliviano de 8 dígitos (6… o 7…)." };
-  if (password.length < 6) return { error: "La contraseña debe tener al menos 6 caracteres." };
+  if (password.length < 8) return { error: "La contraseña debe tener al menos 8 caracteres." };
   const photoErr = await validateImage(photo, true);
   if (photoErr) return { error: `Foto: ${photoErr}` };
   if (await db.user.findUnique({ where: { phone } })) return { error: "Ese celular ya tiene una cuenta. Ingresa con tu contraseña." };
@@ -119,6 +119,13 @@ export async function updateProfile(_: ActionState, form: FormData): Promise<Act
       ...(ci.data ?? {}),
     },
   });
+  if (ci.data) {
+    // CI nuevo: las revisiones hechas por organizadores ya no valen; deben volver a revisarlo.
+    await db.membership.updateMany({
+      where: { userId: user.id, ciGroupStatus: { not: null }, group: { status: { in: ["INSCRIPCION", "SORTEO"] } } },
+      data: { ciGroupStatus: null, ciGroupReviewedAt: null },
+    });
+  }
   revalidatePath("/", "layout");
   return { ok: ci.data ? "Perfil guardado. Tu CI quedó pendiente de verificación." : "Perfil guardado." };
 }

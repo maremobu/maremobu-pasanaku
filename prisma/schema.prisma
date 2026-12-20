@@ -161,6 +161,10 @@ model Membership {
   turnNumber Int? // número de turno (1 = organizador por defecto)
   reserved   Boolean  @default(false) // turno asignado por el organizador antes del sorteo
   isOrganizer Boolean @default(false)
+  // Revisión del CI hecha por el organizador: vale solo dentro de este grupo.
+  // La verificación global (User.ciStatus = VERIFICADO) solo la da el administrador.
+  ciGroupStatus CiStatus?
+  ciGroupReviewedAt DateTime?
   joinedAt   DateTime @default(now())
 
   contributions  Contribution[]

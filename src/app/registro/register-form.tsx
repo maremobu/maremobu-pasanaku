@@ -14,7 +14,7 @@ export function RegisterForm({ next }: { next?: string }) {
       <div><label className="label">Nombre completo *</label><input name="name" className="input" required autoComplete="name" /></div>
       <div><label className="label">Celular *</label><input name="phone" className="input" required inputMode="tel" placeholder="7XXXXXXX" autoComplete="tel" /><p className="hint">Se usa para ingresar y para los recordatorios por WhatsApp.</p></div>
       <div><label className="label">Correo</label><input name="email" type="email" className="input" autoComplete="email" autoCapitalize="none" /><p className="hint">Recomendado: sirve para recuperar tu cuenta si olvidas la contraseña.</p></div>
-      <PasswordInput name="password" label="Contraseña *" autoComplete="new-password" minLength={6} />
+      <PasswordInput name="password" label="Contraseña *" autoComplete="new-password" minLength={8} />
       <ImageInput name="photo" label="Tu foto" required capture="user" maxSide={640} hint="Una foto de tu rostro, clara y de frente." />
       <CiFields />
       <FormMessage state={state} />

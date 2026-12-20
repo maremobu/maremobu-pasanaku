@@ -89,7 +89,7 @@ export function GroupForm({ action, defaults = NEW, locks = {}, submitLabel, pen
             </select>
             <p className="hint">Además, siempre puedes anotar participantes a mano (sin cuenta) en la pestaña Participantes.</p>
           </div>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="requireCi" className="h-4 w-4" defaultChecked={d.requireCi} /> Exigir CI verificado para unirse</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="requireCi" className="h-4 w-4" defaultChecked={d.requireCi} /> Exigir CI (tú lo revisas antes del sorteo; vale solo en este grupo)</label>
           <div><label className="label">Confianza mínima (0–100)</label><input name="minTrustScore" type="number" min="0" max="100" className="input" defaultValue={d.minTrustScore} /><p className="hint">Las personas nuevas empiezan con 70.</p></div>
         </section>
       )}

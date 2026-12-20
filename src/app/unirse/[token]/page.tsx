@@ -19,7 +19,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
         <h2 className="h2">{g.name}</h2>
         <p className="text-sm text-slate-600">Organiza: {g.organizer.name}</p>
         <p className="text-sm">{bs(g.contributionAmount)} {periodo(g.frequencyValue, g.frequencyUnit)} · {g.slots} participantes</p>
-        {g.requireCi && <p className="text-xs text-slate-500">Requiere CI verificado.</p>}
+        {g.requireCi && <p className="text-xs text-slate-500">Requiere tu CI en el perfil; el organizador lo revisa.</p>}
       </div>
       <InvitationForm token={token} />
     </div>

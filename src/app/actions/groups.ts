@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/session";
 import { getGroupAccess, requireOrganizer } from "@/lib/groups";
 import { randomCode, randomToken, fairIndex } from "@/lib/codes";
 import { normalizePhone, parseBoliviaDateTime } from "@/lib/format";
-import { memberName, memberPhone } from "@/lib/members";
+import { memberName, memberPhone, pendingCiMembers, pendingCiError } from "@/lib/members";
 import { addPeriods } from "@/lib/schedule";
 import { deleteFile } from "@/lib/storage";
 import { isLimited, recordAttempt, MIN, TOO_MANY } from "@/lib/ratelimit";
@@ -193,8 +193,13 @@ async function checkCanJoin(groupId: string, userId: string) {
   if (group.status !== "INSCRIPCION") throw new Error("Este grupo ya cerró sus inscripciones.");
   if (group._count.memberships >= group.slots) throw new Error("El grupo ya está completo.");
   if (!user.photoKey) throw new Error("Debes subir tu foto en tu perfil antes de unirte.");
-  if (group.requireCi && user.ciStatus !== "VERIFICADO") {
-    throw new Error("Este grupo exige CI verificado. Sube tu CI en tu perfil y espera la verificación.");
+  // Con CI exigido: basta con haber subido el CI; el organizador lo revisa dentro del grupo
+  // antes del sorteo (o ya viene verificado por el administrador).
+  if (group.requireCi && user.ciStatus === "SIN_CI") {
+    throw new Error("Este grupo exige CI. Sube tu CI en tu perfil y vuelve a intentarlo.");
+  }
+  if (group.requireCi && user.ciStatus === "RECHAZADO") {
+    throw new Error("Este grupo exige CI y el tuyo fue rechazado. Vuelve a subirlo en tu perfil.");
   }
   if (user.trustScore < group.minTrustScore) {
     throw new Error(`Este grupo pide una confianza mínima de ${group.minTrustScore}. La tuya es ${user.trustScore}.`);
@@ -356,16 +361,21 @@ export async function leaveGroup(form: FormData) {
   redirect("/panel");
 }
 
+/**
+ * El organizador revisa el CI de un participante. La revisión vale SOLO en este grupo:
+ * no cambia el estado global del CI (eso lo hace únicamente el administrador).
+ */
 export async function verifyCi(form: FormData) {
-  const userId = String(form.get("userId"));
+  const membershipId = String(form.get("membershipId"));
   const groupId = String(form.get("groupId"));
   const approve = form.get("decision") === "aprobar";
-  const { user: reviewer } = await requireOrganizer(groupId);
-  const target = await db.membership.findUnique({ where: { groupId_userId: { groupId, userId } } });
-  if (!target) throw new Error("Esa persona no está en tu grupo.");
-  await db.user.update({
-    where: { id: userId },
-    data: { ciStatus: approve ? "VERIFICADO" : "RECHAZADO", ciReviewedAt: new Date(), ciReviewedBy: reviewer.id },
+  await requireOrganizer(groupId);
+  const target = await db.membership.findUnique({ where: { id: membershipId }, include: { user: true } });
+  if (!target || target.groupId !== groupId || !target.user) throw new Error("Esa persona no está en tu grupo.");
+  if (target.user.ciStatus === "SIN_CI") throw new Error("Esa persona todavía no subió su CI.");
+  await db.membership.update({
+    where: { id: membershipId },
+    data: { ciGroupStatus: approve ? "VERIFICADO" : "RECHAZADO", ciGroupReviewedAt: new Date() },
   });
   refresh(groupId);
 }
@@ -376,6 +386,7 @@ export async function closeRegistration(form: FormData) {
   if (group.status !== "INSCRIPCION") return;
   const n = group.memberships.length;
   if (n < 2) throw new Error("Se necesitan al menos 2 participantes.");
+  if (pendingCiMembers(group).length > 0) return; // la página muestra a quiénes falta revisar
   // Si hay menos inscritos que cupos, los cupos se ajustan a los inscritos.
   await db.group.update({ where: { id: groupId }, data: { status: "SORTEO", slots: n } });
   // Liberar reservas que excedan el nuevo número de cupos
@@ -423,6 +434,8 @@ export async function spinRoulette(groupId: string): Promise<ActionState> {
   try {
     const { group } = await requireOrganizer(groupId);
     if (group.status !== "SORTEO") return { error: "Primero cierra las inscripciones." };
+    const ciPend = pendingCiMembers(group);
+    if (ciPend.length > 0) return { error: pendingCiError(ciPend) };
     const used = new Set(group.memberships.map((m) => m.turnNumber).filter((t): t is number => t !== null));
     const nextTurn = Array.from({ length: group.slots }, (_, i) => i + 1).find((t) => !used.has(t));
     const candidates = group.memberships.filter((m) => m.turnNumber === null);
@@ -460,6 +473,8 @@ export async function startPasanaku(_: ActionState, form: FormData): Promise<Act
   try {
     const { group } = await requireOrganizer(groupId);
     if (group.status !== "SORTEO") return { error: "El grupo no está en etapa de sorteo." };
+    const ciPend = pendingCiMembers(group);
+    if (ciPend.length > 0) return { error: pendingCiError(ciPend) };
     const startAt = parseBoliviaDateTime(String(form.get("startAt") ?? "")) ?? group.startAt;
     if (!startAt) return { error: "Indica la fecha y hora del primer pago." };
     const members = group.memberships;

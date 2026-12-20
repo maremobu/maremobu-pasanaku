@@ -14,6 +14,7 @@ export function PasswordInput({ name, label, autoComplete, minLength }: { name: 
           {show ? "Ocultar" : "Mostrar"}
         </button>
       </div>
+      {minLength && <p className="hint">Mínimo {minLength} caracteres. Mezcla letras y números.</p>}
     </div>
   );
 }
