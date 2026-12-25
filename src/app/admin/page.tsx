@@ -8,11 +8,24 @@ import { SettingsForm } from "./settings-form";
 import { ResetTool } from "./reset-tool";
 import { BackupButtonLazy } from "./backup-button-lazy";
 import { emailConfigured } from "@/lib/email";
+import { supportInfo } from "@/lib/support";
+import { sourceLabel } from "@/lib/source";
 
 export const metadata = { title: "Administración" };
 
+const daysAgo = (n: number) => new Date(Date.now() - n * 86400000);
+
 export default async function Admin() {
   await requireAdmin();
+  const since = daysAgo(30);
+  const [support, srcAll, src30] = await Promise.all([
+    supportInfo(),
+    db.user.groupBy({ by: ["signupSource"], _count: { _all: true } }),
+    db.user.groupBy({ by: ["signupSource"], where: { createdAt: { gte: since } }, _count: { _all: true } }),
+  ]);
+  const sources = srcAll
+    .map((r) => ({ key: r.signupSource, total: r._count._all, last30: src30.find((x) => x.signupSource === r.signupSource)?._count._all ?? 0 }))
+    .sort((a, b) => b.last30 - a.last30 || b.total - a.total);
   const [payments, cis, stats, rate, payTo, qrKey] = await Promise.all([
     db.subscriptionPayment.findMany({ where: { status: "REPORTADO" }, include: { user: true }, orderBy: { createdAt: "asc" } }),
     db.user.findMany({ where: { ciStatus: "PENDIENTE" }, orderBy: { updatedAt: "asc" }, take: 50 }),
@@ -27,6 +40,22 @@ export default async function Admin() {
           <div key={l} className="card"><p className="text-2xl font-bold text-brand-700">{v}</p><p className="text-xs text-slate-500">{l}</p></div>
         ))}
       </div>
+
+      <section className="card space-y-3">
+        <h2 className="h2">¿De dónde llegan los registros?</h2>
+        <table className="w-full text-sm">
+          <thead><tr className="text-left text-xs text-slate-500"><th className="py-1">Origen</th><th className="text-right">Últimos 30 días</th><th className="text-right">Total</th></tr></thead>
+          <tbody className="divide-y">
+            {sources.map((r) => (
+              <tr key={r.key ?? "null"}><td className="py-1.5">{sourceLabel(r.key)}</td><td className="text-right font-semibold">{r.last30}</td><td className="text-right">{r.total}</td></tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="hint">
+          En cada anuncio usa un enlace con su origen, por ejemplo: <code className="break-all">pasanaku.mauromoreira.com/?utm_source=tiktok&amp;utm_campaign=lanzamiento</code>.
+          Sin enlace marcado, la app lo deduce cuando puede (navegador de Facebook, Instagram o TikTok).
+        </p>
+      </section>
 
       <section className="card space-y-3">
         <h2 className="h2">Pagos de suscripción por revisar ({payments.length})</h2>
@@ -85,7 +114,7 @@ export default async function Admin() {
 
       <section className="card space-y-3">
         <h2 className="h2">Configuración de cobro</h2>
-        <SettingsForm rate={rate} payTo={payTo} qrUrl={fileUrl(qrKey || null)} />
+        <SettingsForm rate={rate} payTo={payTo} qrUrl={fileUrl(qrKey || null)} supportWa={support.whatsapp} supportEmail={support.email} />
       </section>
     </div>
   );

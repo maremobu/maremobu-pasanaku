@@ -83,6 +83,7 @@ model User {
   ciStatus     CiStatus @default(SIN_CI)
   ciReviewedAt DateTime?
   ciReviewedBy String?
+  signupSource String? // de dónde llegó al registrarse (facebook, instagram, tiktok, whatsapp, directo…)
   trustScore   Int      @default(70) // 0–100
   trialEndsAt  DateTime? // se fija al crear su primer grupo como organizador
   sessionVersion Int    @default(0) // sube al cambiar la contraseña: cierra las sesiones anteriores

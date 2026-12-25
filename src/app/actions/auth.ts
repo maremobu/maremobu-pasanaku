@@ -7,6 +7,8 @@ import { createSession, destroySession, requireUser } from "@/lib/session";
 import { normalizePhone } from "@/lib/format";
 import { saveImage, validateImage } from "@/lib/storage";
 import type { ActionState } from "@/components/form-bits";
+import { cookies } from "next/headers";
+import { SOURCE_COOKIE, sanitizeSource } from "@/lib/source";
 import { clientIp, clearAttempts, isLimited, recordAttempt, MIN, TOO_MANY } from "@/lib/ratelimit";
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
@@ -69,6 +71,7 @@ export async function register(_: ActionState, form: FormData): Promise<ActionSt
     data: {
       name, phone, email,
       passwordHash: await bcrypt.hash(password, 10),
+      signupSource: sanitizeSource((await cookies()).get(SOURCE_COOKIE)?.value) ?? "directo",
       photoKey: await saveImage("fotos", photo!),
       ...(ci.data ?? {}),
     },

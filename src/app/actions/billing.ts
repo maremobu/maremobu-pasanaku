@@ -55,14 +55,23 @@ export async function saveSettings(_: ActionState, form: FormData): Promise<Acti
   await setSetting("tipo_cambio", String(rate));
   const payTo = String(form.get("payTo") ?? "").trim();
   await setSetting("datos_pago", payTo);
+  const supportWa = String(form.get("supportWa") ?? "").replace(/[^\d]/g, "");
+  const supportEmail = String(form.get("supportEmail") ?? "").trim();
+  if (supportWa) {
+    if (supportWa.length < 8 || supportWa.length > 15) return { error: "WhatsApp de soporte inválido." };
+    await setSetting("soporte_whatsapp", supportWa);
+  }
+  if (supportEmail) {
+    if (supportEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(supportEmail)) return { error: "Correo de soporte inválido." };
+    await setSetting("soporte_correo", supportEmail);
+  }
   const qr = form.get("qr") as File | null;
   if (qr && qr.size > 0) {
     const e = await validateImage(qr, true);
     if (e) return { error: e };
     await setSetting("qr_plataforma", await saveImage("plataforma", qr));
   }
-  revalidatePath("/admin");
-  revalidatePath("/suscripcion");
+  revalidatePath("/", "layout");
   return { ok: "Configuración guardada." };
 }
 
