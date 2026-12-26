@@ -52,7 +52,7 @@ export function toBoliviaInput(d: Date) {
 export function normalizePhone(raw: string): string | null {
   const digits = raw.replace(/\D/g, "");
   const local = digits.startsWith("591") ? digits.slice(3) : digits;
-  if (!/^[67]\d{7}$/.test(local)) return null;
+  if (!/^[567]\d{7}$/.test(local)) return null;
   return `591${local}`;
 }
 

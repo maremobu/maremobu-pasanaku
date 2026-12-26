@@ -58,7 +58,7 @@ export async function register(_: ActionState, form: FormData): Promise<ActionSt
   const regKey = `register:${await clientIp()}`;
   if (await isLimited(regKey, 30, 60 * MIN)) return { error: TOO_MANY };
   await recordAttempt(regKey);
-  if (!phone) return { error: "Celular inválido. Usa un número boliviano de 8 dígitos (6… o 7…)." };
+  if (!phone) return { error: "Celular inválido. Usa un número boliviano de 8 dígitos (5…, 6… o 7…)." };
   if (password.length < 8) return { error: "La contraseña debe tener al menos 8 caracteres." };
   const photoErr = await validateImage(photo, true);
   if (photoErr) return { error: `Foto: ${photoErr}` };

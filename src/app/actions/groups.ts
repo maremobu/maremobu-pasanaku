@@ -313,7 +313,7 @@ export async function addGuests(_: ActionState, form: FormData): Promise<ActionS
     if (rows.length > 100) return { error: "Máximo 100 personas a la vez." };
     for (const r of rows) {
       if (r.name.length < 3 || r.name.length > 80 || /\d/.test(r.name)) return { error: `Nombre inválido en: "${r.line}".` };
-      if (r.badPhone) return { error: `Celular inválido en: "${r.line}". Usa 8 dígitos (6… o 7…).` };
+      if (r.badPhone) return { error: `Celular inválido en: "${r.line}". Usa 8 dígitos (5…, 6… o 7…).` };
     }
     const free = group.slots - group.memberships.length;
     if (rows.length > free) {
@@ -343,7 +343,7 @@ export async function updateGuest(_: ActionState, form: FormData): Promise<Actio
     const rawPhone = String(form.get("phone") ?? "").trim();
     const phone = rawPhone ? normalizePhone(rawPhone) : null;
     if (name.length < 3 || name.length > 80 || /\d/.test(name)) return { error: "Escribe el nombre completo (sin números)." };
-    if (rawPhone && !phone) return { error: "Celular inválido. Usa 8 dígitos (6… o 7…)." };
+    if (rawPhone && !phone) return { error: "Celular inválido. Usa 8 dígitos (5…, 6… o 7…)." };
     if (phone && group.memberships.some((x) => x.id !== id && memberPhone(x) === phone)) return { error: "Ese celular ya está en el grupo." };
     await db.membership.update({ where: { id }, data: { guestName: name, guestPhone: phone } });
     refresh(m.groupId);
