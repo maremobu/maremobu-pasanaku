@@ -52,7 +52,7 @@ export default async function Admin() {
           </tbody>
         </table>
         <p className="hint">
-          En cada anuncio usa un enlace con su origen, por ejemplo: <code className="break-all">pasanaku.mauromoreira.com/?utm_source=tiktok&amp;utm_campaign=lanzamiento</code>.
+          En cada anuncio usa un enlace con su origen, por ejemplo: <code className="break-all">pasanaku.maremobu.com/?utm_source=tiktok&amp;utm_campaign=lanzamiento</code>.
           Sin enlace marcado, la app lo deduce cuando puede (navegador de Facebook, Instagram o TikTok).
         </p>
       </section>

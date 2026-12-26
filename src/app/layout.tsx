@@ -14,7 +14,7 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const DESCRIPTION = "Organiza tu pasanaku: sorteo en vivo, control de cuotas y moras, calendario y recordatorios por WhatsApp. Hecho para Bolivia.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_URL || "https://pasanaku.mauromoreira.com"),
+  metadataBase: new URL(process.env.APP_URL || "https://pasanaku.maremobu.com"),
   title: { default: "MAREMOBU PASANAKU BOLIVIA", template: "%s · MAREMOBU PASANAKU" },
   description: DESCRIPTION,
   openGraph: {

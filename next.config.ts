@@ -30,6 +30,15 @@ const nextConfig: NextConfig = {
       "node_modules/next/dist/compiled/@mswjs/**",
     ],
   },
+  // El dominio anterior lleva a la misma página en el dominio nuevo (conserva ruta y parámetros).
+  async redirects() {
+    return [{
+      source: "/:path*",
+      has: [{ type: "host", value: "pasanaku.mauromoreira.com" }],
+      destination: "https://pasanaku.maremobu.com/:path*",
+      permanent: true,
+    }];
+  },
   // Cabeceras de seguridad para todas las páginas
   async headers() {
     return [{
