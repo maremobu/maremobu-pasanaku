@@ -153,7 +153,7 @@ export function HowItWorks({ big = false }: { big?: boolean }) {
         <div className="rounded-[2.2rem] border-[10px] border-neutral-900 bg-slate-50 shadow-2xl">
           <div className="flex items-center justify-between rounded-t-[1.6rem] bg-white px-4 pb-2 pt-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/logo.png" alt="" className="h-6 w-auto" />
+            <img src="/brand/simbolo.png" alt="" className="h-6 w-auto" />
             <span className="text-[10px] font-bold text-brand-600">PASO {step + 1}/5</span>
           </div>
           <div key={cycle} className="h-[360px] overflow-hidden px-3 py-3"><Scene step={step} /></div>

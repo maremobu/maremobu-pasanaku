@@ -1,9 +1,9 @@
 // Service worker mínimo: permite instalar la app y muestra una página sin conexión.
-const CACHE = "pasanaku-v1";
+const CACHE = "pasanaku-v2";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/brand/logo.png"])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/brand/simbolo.png"])));
   self.skipWaiting();
 });
 
